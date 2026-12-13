@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026冬日·北京高铁漫游选点志</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --line: rgba(148, 163, 184, 0.24);
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --hotel: #059669;
+      --scenic: #0284c7;
+      --food: #d97706;
+      --warn: #dc2626;
+      --shadow-float: 0 20px 45px -12px rgba(15, 23, 42, 0.22), 0 4px 14px -2px rgba(15, 23, 42, 0.08);
+      --scrollbar-thumb: rgba(100, 116, 139, 0.45);
+      --scrollbar-track: transparent;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: #e2e8f0;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    #app { position: relative; width: 100vw; height: 100vh; }
+
+    /* Map canvas with subtle editorial desaturation so pins pop cleanly */
+    #map { width: 100%; height: 100%; z-index: 1; background: #cbd5e1; }
+    .leaflet-tile-pane { filter: saturate(0.72) contrast(1.02) brightness(1.02); }
+
+    /* Custom Scrollbar (Modern Web Guidance compliant) */
+    .scroller {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+    @supports not (scrollbar-color: auto) {
+      .scroller { scrollbar-width: auto; }
+      .scroller::-webkit-scrollbar { width: 6px; height: 6px; }
+      .scroller::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; }
+      .scroller::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    }
+
+    /* Top City Bar */
+    .top-bar {
+      position: absolute;
+      top: 16px;
+      left: 368px;
+      right: 16px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .top-bar > * { pointer-events: auto; }
+
+    .city-rail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: var(--shadow-float);
+      border-radius: 16px;
+      padding: 6px 8px;
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+    .city-rail::-webkit-scrollbar { display: none; }
+
+    .city-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .city-tab:hover { background: rgba(241, 245, 249, 0.95); color: var(--ink); }
+    .city-tab.active {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.28);
+    }
+    .city-tab .time-tag {
+      font-size: 10.5px;
+      font-weight: 500;
+      opacity: 0.75;
+    }
+    .city-tab.warn { color: #b91c1c; }
+    .city-tab.warn.active {
+      background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+    }
+
+    /* Left Panel */
+    .left-panel {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      bottom: 16px;
+      width: 336px;
+      z-index: 1000;
+      background: var(--surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 22px;
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .left-panel.collapsed { transform: translateX(calc(-100% - 24px)); }
+
+    .panel-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 13px 16px 11px;
+      position: relative;
+    }
+    .panel-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .panel-title { font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+    .panel-sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; line-height: 1.35; }
+
+    .panel-controls {
+      padding: 10px 12px 9px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .search-wrap { position: relative; display: flex; align-items: center; }
+    .search-icon { position: absolute; left: 11px; color: #94a3b8; pointer-events: none; display: flex; }
+    .search-wrap input {
+      width: 100%;
+      height: 36px;
+      padding: 0 30px 0 33px;
+      border-radius: 11px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 12.5px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+    .search-clear { position: absolute; right: 10px; cursor: pointer; color: #94a3b8; font-size: 13px; display: none; }
+
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-top: 10px;
+    }
+    .cat-pill {
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: var(--ink-soft);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .cat-pill:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .cat-pill.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+
+    .panel-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(248, 250, 252, 0.8);
+      border-bottom: 1px solid var(--line);
+    }
+    .reset-link { color: var(--accent); font-weight: 600; cursor: pointer; background: none; border: none; font-size: 11px; }
+    .reset-link:hover { text-decoration: underline; }
+
+    .cards-container { flex: 1; overflow-y: auto; padding: 10px 12px; }
+
+    .point-card {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 14px;
+      padding: 11px 12px 11px 15px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      overflow: hidden;
+    }
+    .point-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: #94a3b8;
+    }
+    .point-card.type-city::before { background: var(--accent); }
+    .point-card.type-hotel::before { background: var(--hotel); }
+    .point-card.type-scenic::before { background: var(--scenic); }
+    .point-card.type-food::before { background: var(--food); }
+    .point-card.type-timeout::before { background: var(--warn); }
+
+    .point-card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12); border-color: #cbd5e1; }
+    .point-card.selected { background: #f0f7ff; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18); }
+
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+    .tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tag-city { background: #dbeafe; color: #1e40af; }
+    .tag-hotel { background: #d1fae5; color: #065f46; }
+    .tag-scenic { background: #e0f2fe; color: #0369a1; }
+    .tag-food { background: #fef3c7; color: #92400e; }
+    .tag-timeout { background: #fee2e2; color: #991b1b; }
+
+    /* Scenery Badges & Icons */
+    .scenery-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding-top: 7px;
+      margin-top: 7px;
+      border-top: 1px dashed rgba(203, 213, 225, 0.7);
+    }
+    .scenery-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .scenery-pill:hover { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+    .scenery-pill.active { background: #1e3a8a; color: #ffffff; border-color: #1e3a8a; }
+    .scenery-pill svg, .scenery-badge svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .scenery-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .sc-sea { background: #e0f2fe; color: #0369a1; }
+    .sc-rime { background: #ecfeff; color: #0e7490; }
+    .sc-mountain { background: #e0e7ff; color: #4338ca; }
+    .sc-heritage { background: #ffe4e6; color: #be123c; }
+    .sc-skyline { background: #f3e8ff; color: #7e22ce; }
+
+    /* Candidate Hotel Card inside City Drawer */
+    .hotel-mini-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #059669;
+      border-radius: 12px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .guide-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .guide-subhead {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .guide-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .guide-list li {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      line-height: 1.55;
+      padding: 3px 0 3px 14px;
+      position: relative;
+    }
+    .guide-list li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--accent);
+      font-weight: 900;
+    }
+    .guide-tip {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: #92400e;
+      line-height: 1.55;
+    }
+
+    /* Photo Gallery & Lightbox */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .photo-card {
+      position: relative;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      background: #f1f5f9;
+      cursor: zoom-in;
+      aspect-ratio: 4 / 3;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .photo-card:hover img { transform: scale(1.05); }
+    .photo-cap {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 16px 8px 6px;
+      background: linear-gradient(transparent, rgba(15, 23, 42, 0.82));
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 82vh;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .lightbox-cap {
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    .hotel-mini-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .hotel-mini-name { font-size: 13.5px; font-weight: 800; color: #064e3b; line-height: 1.35; }
+    .hotel-mini-group { font-size: 10.5px; font-weight: 700; background: #d1fae5; color: #065f46; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+    .hotel-mini-view { font-size: 12.5px; color: #1e293b; line-height: 1.55; margin-bottom: 6px; background: #f0fdf4; padding: 7px 9px; border-radius: 8px; }
+    .hotel-mini-traffic { font-size: 11.5px; color: #475569; line-height: 1.5; margin-bottom: 8px; }
+    .hotel-mini-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mini-btn {
+      font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 7px;
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .mini-btn:hover { background: #e2e8f0; }
+    .mini-btn.xhs { border-color: #fda4af; background: #fff1f2; color: #e11d48; }
+    .mini-btn.xhs:hover { background: #ffe4e6; }
+
+    .card-desc { font-size: 11.5px; color: var(--ink-soft); line-height: 1.48; }
+    .card-foot { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 10.5px; color: var(--muted); align-items: center; }
+    .xhs-pill { color: #e11d48; font-weight: 700; background: #fff1f2; padding: 1px 6px; border-radius: 5px; }
+
+    /* Right Detail Drawer */
+    .detail-drawer {
+      position: absolute;
+      top: 76px;
+      right: 16px;
+      bottom: 16px;
+      width: min(460px, calc(100vw - 384px));
+      z-index: 1001;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 22px;
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(calc(100% + 32px));
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .detail-drawer.open { transform: translateX(0); }
+
+    .drawer-hero {
+      padding: 18px 20px 15px;
+      color: #ffffff;
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .drawer-hero.hero-city { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); }
+    .drawer-hero.hero-hotel { background: linear-gradient(135deg, #064e3b 0%, #059669 100%); }
+    .drawer-hero.hero-scenic { background: linear-gradient(135deg, #0c4a6e 0%, #0284c7 100%); }
+    .drawer-hero.hero-food { background: linear-gradient(135deg, #78350f 0%, #d97706 100%); }
+    .drawer-hero.hero-timeout { background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%); }
+
+    .drawer-kicker { font-size: 11px; font-weight: 700; opacity: 0.88; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .drawer-title { font-size: 18px; font-weight: 800; line-height: 1.3; }
+    .drawer-coords { font-size: 11px; opacity: 0.8; margin-top: 6px; }
+
+    .close-btn {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .close-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    .drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px 24px; }
+
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .metric-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
+    .metric-k { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+    .metric-v { font-size: 12.5px; color: var(--ink); font-weight: 700; line-height: 1.45; }
+
+    .block { margin-bottom: 16px; }
+    .block-label { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); margin-bottom: 7px; display: flex; align-items: center; gap: 6px; }
+    .block-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+    .block-card.accent { background: #eff6ff; border-color: #bfdbfe; }
+    .block-card.warn { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+    .xhs-card {
+      display: block;
+      text-decoration: none;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #ff2442;
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 9px;
+      transition: all 0.15s ease;
+    }
+    .xhs-card:hover { background: #fff1f2; border-color: #fda4af; transform: translateY(-1px); }
+    .xhs-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .xhs-quote { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 6px; }
+    .xhs-cta { font-size: 11px; color: #e11d48; font-weight: 700; }
+
+    .cta-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+    }
+    .cta-btn:hover { filter: brightness(1.06); }
+
+    /* Map Legend */
+    .map-legend {
+      position: absolute;
+      bottom: 18px;
+      right: 16px;
+      z-index: 998;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 14px;
+      padding: 8px 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+
+    /* ============================================================
+       MAP PINS & AUTO-AVOIDANCE LABELS (ZERO OVERLAP)
+       ============================================================ */
+    .leaflet-div-icon { background: transparent !important; border: none !important; }
+
+    .anchor-dot {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .anchor-dot:hover { transform: translate(-50%, -50%) scale(1.18); }
+    .anchor-dot svg { width: 12px; height: 12px; stroke: #ffffff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .float-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      user-select: none;
+    }
+    .float-label:hover { filter: brightness(1.08); transform: scale(1.04); }
+    .float-label.is-selected { box-shadow: 0 0 0 3px #ffffff, 0 8px 20px rgba(15, 23, 42, 0.4); }
+
+    .pin-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      border: 2px solid #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pin-wrap:hover {
+      transform: translate(-50%, -56%) scale(1.06);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.36);
+      z-index: 9999 !important;
+    }
+    .pin-wrap.is-selected {
+      transform: translate(-50%, -56%) scale(1.08);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.95), 0 10px 24px rgba(15, 23, 42, 0.42);
+    }
+
+    .dual-select-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .filter-select {
+      width: 100%;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .filter-select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12); }
+
+    .pin-ico {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .pin-ico svg { width: 12px; height: 12px; stroke: #ffffff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .pin-time {
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 2px 5px;
+      border-radius: 999px;
+      margin-left: 1px;
+    }
+
+    .pin-beijing { background: linear-gradient(135deg, #0f172a, #334155); padding: 5px 12px 5px 7px; }
+    .pin-city { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
+    .pin-city-sea { background: linear-gradient(135deg, #0369a1, #0284c7); }
+    .pin-city-rime { background: linear-gradient(135deg, #0e7490, #06b6d4); }
+    .pin-city-mountain { background: linear-gradient(135deg, #3730a3, #4f46e5); }
+    .pin-city-heritage { background: linear-gradient(135deg, #9f1239, #e11d48); }
+    .pin-city-skyline { background: linear-gradient(135deg, #5b21b6, #7c3aed); }
+    .pin-hotel { background: linear-gradient(135deg, #047857, #059669); }
+    .pin-scenic { background: linear-gradient(135deg, #0369a1, #0ea5e9); }
+    .pin-food { background: linear-gradient(135deg, #b45309, #f59e0b); }
+    .pin-timeout { background: #64748b; opacity: 0.92; }
+
+    /* Global overview anti-collision offsets for nearby cities */
+    .pin-offset-left { transform: translate(-92%, -50%); }
+    .pin-offset-left:hover { transform: translate(-92%, -56%) scale(1.06); }
+    .pin-offset-ul { transform: translate(-88%, -78%); }
+    .pin-offset-ul:hover { transform: translate(-88%, -84%) scale(1.06); }
+    .pin-offset-ur { transform: translate(-10%, -72%); }
+    .pin-offset-ur:hover { transform: translate(-10%, -78%) scale(1.06); }
+    .pin-offset-dr { transform: translate(-8%, -28%); }
+    .pin-offset-dr:hover { transform: translate(-8%, -34%) scale(1.06); }
+    .pin-offset-dl { transform: translate(-86%, -24%); }
+    .pin-offset-dl:hover { transform: translate(-86%, -30%) scale(1.06); }
+
+    /* Move Leaflet zoom control to avoid overlap with legend */
+    .leaflet-bottom.leaflet-right { bottom: 54px; right: 6px; }
+
+    @media (max-width: 900px) {
+      .left-panel { width: calc(100vw - 24px); height: 42vh; top: auto; bottom: 12px; left: 12px; }
+      .top-bar { left: 12px; right: 12px; top: 12px; }
+      .detail-drawer { width: calc(100vw - 24px); top: 68px; bottom: 12px; right: 12px; }
+      .map-legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+
+  <!-- Top City Jump Rail -->
+  <div class="top-bar">
+    <div class="city-rail scroller" id="cityRail">
+      <button class="city-tab active" data-city="ALL">🌐 全局总览</button>
+      <button class="city-tab" data-city="大同">大同 <span class="time-tag">1h45m</span></button>
+      <button class="city-tab" data-city="锦州">锦州·小众 <span class="time-tag">2h00m</span></button>
+      <button class="city-tab" data-city="盘锦">盘锦·小众 <span class="time-tag">2h19m</span></button>
+      <button class="city-tab" data-city="沈阳">沈阳 <span class="time-tag">2.5h</span></button>
+      <button class="city-tab" data-city="长春">长春 <span class="time-tag">3h36m</span></button>
+      <button class="city-tab" data-city="青岛">青岛 <span class="time-tag">3h07m</span></button>
+      <button class="city-tab" data-city="吉林市">吉林市 <span class="time-tag">3h20m</span></button>
+      <button class="city-tab" data-city="松原">松原·串联 <span class="time-tag">吉2.5h</span></button>
+      <button class="city-tab" data-city="延吉">延吉·串联 <span class="time-tag">吉1.5h</span></button>
+      <button class="city-tab" data-city="大连">大连 <span class="time-tag">3h36m</span></button>
+      <button class="city-tab" data-city="烟台">烟台 <span class="time-tag">4h04m</span></button>
+      <button class="city-tab" data-city="威海">威海 <span class="time-tag">4h29m</span></button>
+      <button class="city-tab" data-city="长白山">长白山 <span class="time-tag">4h33m</span></button>
+      <button class="city-tab" data-city="哈尔滨">哈尔滨 <span class="time-tag">4h33m</span></button>
+      <button class="city-tab" data-city="忻州">忻州·小众 <span class="time-tag">2h57m</span></button>
+      <button class="city-tab" data-city="本溪">本溪·小众 <span class="time-tag">3h03m</span></button>
+      <button class="city-tab" data-city="平遥">平遥·小众 <span class="time-tag">3h35m</span></button>
+      <button class="city-tab" data-city="丹东">丹东·小众 <span class="time-tag">3h54m</span></button>
+      <button class="city-tab" data-city="呼和浩特">呼和浩特 <span class="time-tag">1h59m</span></button>
+      <button class="city-tab" data-city="洛阳">洛阳 <span class="time-tag">2h59m</span></button>
+      <button class="city-tab warn" data-city="TIMEOUT">超时参考(1)</button>
+    </div>
+  </div>
+
+  <!-- Left Editorial Panel -->
+  <aside class="left-panel" id="leftPanel">
+    <div class="panel-hero">
+      <div class="panel-eyebrow">2026 Winter · Beijing HSR Escape</div>
+      <div class="panel-title">北京冬日高铁漫游选点志</div>
+      <div class="panel-sub">2–4.5h 高铁直达 · 连锁景观酒店 · 美食与雪景</div>
+      <a href="jilin-songyuan-yanji-itinerary.html" style="display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.16);color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,0.28);">📅 东北串联子路书（松原1晚+吉林连住 · 3/4晚）↗</a>
+    </div>
+
+    <div class="panel-controls">
+      <div class="search-wrap">
+        <span class="search-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="text" id="searchInput" placeholder="搜城市、亚朵、全季、海景、雾凇…" />
+        <span class="search-clear" id="searchClear">✕</span>
+      </div>
+
+      <div class="dual-select-row" style="margin-top:9px;">
+        <select class="filter-select" id="scenerySelect" aria-label="按景色筛选">
+          <option value="ALL">🎨 景色：全部</option>
+          <option value="sea">🌊 冬海与海鸥</option>
+          <option value="rime">❄️ 雾凇与冰雪</option>
+          <option value="mountain">🏔️ 雪山与温泉</option>
+          <option value="heritage">🏛️ 古城与雪景</option>
+          <option value="skyline">🏙️ 高空城景</option>
+        </select>
+        <select class="filter-select" id="hsrSelect" aria-label="按高铁干线筛选">
+          <option value="ALL">🚄 干线：全部</option>
+          <option value="jingha">京哈—长白山</option>
+          <option value="liaoxi">辽西—大连线</option>
+          <option value="shendan">沈丹支线</option>
+          <option value="jingzhang">京张—大西线</option>
+          <option value="jinghu">京沪—青荣线</option>
+          <option value="jingguang">京广—洛阳线</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel-meta-bar">
+      <span id="statsText">共 0 个点位</span>
+      <button class="reset-link" id="resetBtn">回到全局总览</button>
+    </div>
+
+    <div class="cards-container scroller" id="cardsContainer"></div>
+  </aside>
+
+  <!-- Right Detail Drawer -->
+  <section class="detail-drawer" id="detailDrawer">
+    <div class="drawer-hero hero-city" id="drawerHero">
+      <div>
+        <div class="drawer-kicker" id="drawerKicker">点位详情</div>
+        <div class="drawer-title" id="drawerTitle">标题</div>
+        <div class="drawer-coords" id="drawerCoords"></div>
+      </div>
+      <button class="close-btn" id="closeDrawerBtn" aria-label="关闭详情">✕</button>
+    </div>
+    <div class="drawer-body scroller" id="drawerBody"></div>
+  </section>
+
+  <!-- Map Legend -->
+  <div class="map-legend">
+    <div class="legend-item"><span class="legend-dot" style="background:#0284c7"></span>冬海海鸥</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#06b6d4"></span>雾凇冰雪</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#4f46e5"></span>雪山温泉</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#e11d48"></span>古城雪景</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#7c3aed"></span>高空城景</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#059669"></span>连锁酒店</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#d97706"></span>美食</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#64748b"></span>超时</div>
+  </div>
+
+  <!-- Photo Lightbox -->
+  <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" src="" alt="实拍大图" />
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const BEIJING = { name: "北京出发", lat: 39.9042, lng: 116.4074 };
+
+// Crisp inline SVG icons (never depend on OS emoji rendering)
+const ICONS = {
+  train: `<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M12 3v8M8 21l2-3M16 21l-2-3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>`,
+  hotel: `<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/><path d="M9 9v.01M9 13v.01M9 17v.01"/></svg>`,
+  scenic: `<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>`,
+  food: `<svg viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0Z"/><path d="M7 20h10M12 3v5M8 5v3M16 5v3"/></svg>`,
+  warn: `<svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></svg>`
+};
+
+const SCENERY_META = {
+  sea: {
+    name: "冬海与海鸥", cls: "sc-sea",
+    svg: `<svg viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`
+  },
+  rime: {
+    name: "雾凇与冰雪", cls: "sc-rime",
+    svg: `<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>`
+  },
+  mountain: {
+    name: "雪山与温泉", cls: "sc-mountain",
+    svg: `<svg viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`
+  },
+  heritage: {
+    name: "古城与石窟雪景", cls: "sc-heritage",
+    svg: `<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>`
+  },
+  skyline: {
+    name: "高空城景与雪", cls: "sc-skyline",
+    svg: `<svg viewBox="0 0 24 24"><path d="M3 21h18M6 21V9h4v12M14 21V4h4v17"/></svg>`
+  }
+};
+
+const CITY_PHOTOS = {
+  "青岛": [
+    { src: "./images/qingdao_hotel.webp", cap: "青岛浮山湾亚朵S·躺床看海实拍" }
+  ],
+  "沈阳": [
+    { src: "./images/shenyang_hotel.webp", cap: "沈阳全季48-54F·正对彩电塔窗景实拍" }
+  ],
+  "烟台": [
+    { src: "./images/yantai_hotel.webp", cap: "烟台金沙滩后沙全季·海景窗景实拍" }
+  ],
+  "长白山": [
+    { src: "./images/changbaishan_hotel.webp", cap: "长白山冬季天池实拍" },
+    { src: "./images/changbaishan_view.webp", cap: "长白山云顶市集亚朵·窗外远眺雪山" }
+  ],
+  "平遥": [
+    { src: "./images/pingyao_hotel.webp", cap: "平遥太和门亚朵3.6·晋商老宅庭院" },
+    { src: "./images/pingyao_view.webp", cap: "平遥古城冬韵街景实拍" }
+  ],
+  "吉林市": [
+    { src: "./images/jilin_view.webp", cap: "吉林松花江雾凇长廊实拍" },
+    { src: "./images/jilin_view2.webp", cap: "吉林冬季雾凇银装实拍" }
+  ],
+  "大连": [
+    { src: "./images/dalian_hotel.webp", cap: "大连高新万达星海湾大桥亚朵窗景" },
+    { src: "./images/dalian_view.webp", cap: "大连星海湾跨海大桥海景实拍" }
+  ],
+  "威海": [
+    { src: "./images/weihai_view.webp", cap: "威海火炬八街冬雪斜坡实拍" },
+    { src: "./images/weihai_view2.webp", cap: "威海冬日海滨雪景实拍" }
+  ],
+  "哈尔滨": [
+    { src: "./images/harbin_view.webp", cap: "哈尔滨冰雪大世界与索菲亚雪景" },
+    { src: "./images/harbin_view2.webp", cap: "哈尔滨冬季夜景灯光实拍" }
+  ],
+  "大同": [
+    { src: "./images/datong_view.webp", cap: "大同云冈石窟冬雪实拍" },
+    { src: "./images/datong_view2.webp", cap: "大同古建冬日雪景实拍" }
+  ],
+  "长春": [
+    { src: "./images/changchun_view.webp", cap: "长春净月潭与54路电车冬景实拍" },
+    { src: "./images/changchun_view2.webp", cap: "长春冬季林海雪原实拍" }
+  ],
+  "本溪": [
+    { src: "./images/benxi_hotel.webp", cap: "本溪雪地温泉酒店实拍" },
+    { src: "./images/benxi_view.webp", cap: "本溪水洞/雪林冬景实拍" }
+  ],
+  "丹东": [
+    { src: "./images/dandong_view.webp", cap: "丹东鸭绿江断桥冬景实拍" }
+  ],
+  "锦州": [
+    { src: "./images/jinzhou_view.webp", cap: "锦州笔架山冬日冰海实拍" }
+  ],
+  "盘锦": [
+    { src: "./images/panjin_view.webp", cap: "盘锦红海滩冬季冰凌苇海实拍" }
+  ],
+  "忻州": [
+    { src: "./images/xinzhou_view.webp", cap: "忻州古城冬夜灯会实拍" }
+  ],
+  "呼和浩特": [
+    { src: "./images/hohhot_view.webp", cap: "呼和浩特大召寺冬雪实拍" }
+  ],
+  "洛阳": [
+    { src: "./images/luoyang_view.webp", cap: "洛阳老君山冬雪金顶实拍" }
+  ],
+  "松原": [
+    { src: "./images/songyuan_view.webp", cap: "松原查干湖冬捕“冰湖腾鱼”参考" },
+    { src: "./images/songyuan_view2.webp", cap: "松原查干湖传统马拉绞盘冬捕参考" }
+  ],
+  "延吉": [
+    { src: "./images/yanji_view.webp", cap: "延吉延边大学网红墙冬夜亮灯参考" },
+    { src: "./images/yanji_view2.webp", cap: "延吉中国朝鲜族民俗园冬雪参考" }
+  ]
+};
+
+const CITY_GUIDES = {
+  "大同": {
+    places: [
+      "云冈石窟（冬季淡季人少清净，阳光照在北魏大佛与积雪上极其庄严）",
+      "大同古城墙 & 华严寺 / 善化寺（登城墙看日落夜景灯会，逛辽金古刹）",
+      "悬空寺（枯水期更显险峻，遇降雪如水墨画；若大雪可能临时管控登临）",
+      "大同博物馆（免费且室内暖和，适合寒冬午后避寒了解北魏平城史）"
+    ],
+    activities: [
+      "古城墙骑行或漫步看日落与亮灯夜景",
+      "早起去帅府街/鼓楼喝羊杂粉、吃现烤烧卖，晚上涮铜锅羊肉",
+      "在代王府或古城内看实景演艺与冬夜花灯"
+    ],
+    tip: "推荐 2–3 天：D1 古城墙+华严寺+古城美食；D2 云冈石窟+大同博物馆；若包车可加悬空寺+恒山。大同干冷风大，注意防风。"
+  },
+  "沈阳": {
+    places: [
+      "沈阳故宫 & 张学良旧居（红墙琉璃瓦配白雪，冬季出片天花板）",
+      "小河沿早市（清晨烟火气顶流：冻梨冻柿子、驴打滚、羊汤、炸糕）",
+      "中国工业博物馆 & 辽宁省博物馆（室内暖气足，巨型工业机械与国宝文物）",
+      "棋盘山冰雪大世界 / 青年公园（市区即可滑冰、看冰雕与雪景）"
+    ],
+    activities: [
+      "体验东北洗浴天花板（清河半岛/泡泡森林等：泡真温泉+搓澡+水果自助+过夜躺平）",
+      "去西塔街吃炭火烤鳗鱼、韩式烤肉和雪花冰",
+      "48–54层全季高空房里喝茶等彩电塔亮灯日落"
+    ],
+    tip: "推荐 2–3 天：D1 故宫+张学良旧居+中街+晚上洗浴中心；D2 小河沿早市+省博/工业博+西塔烤肉。全程地铁可达。"
+  },
+  "青岛": {
+    places: [
+      "栈桥（12–1月成千上万西伯利亚红嘴鸥越冬，可自带面包/油条喂海鸥）",
+      "八大关 & 信号山/小鱼山（红瓦绿树与欧式老别墅，俯瞰冬日海岸线）",
+      "青岛啤酒博物馆（室内温暖，喝刚下线的原浆鲜啤配啤酒豆）",
+      "小麦岛公园 / 情人坝（冬日草坪与灯塔日落，顺着木栈道散步）"
+    ],
+    activities: [
+      "栈桥看满天海鸥、在海边老咖啡馆看海发呆",
+      "在百年啤酒屋买塑料袋装鲜啤，配海肠捞饭与辣炒蛤蜊",
+      "天气好可加一天去崂山太清/巨峰看山海冬雪与雾凇"
+    ],
+    tip: "推荐 2–3 天：海边风大偏湿冷，建议穿防风羽绒服；冬季海景酒店性价比极高。"
+  },
+  "吉林市": {
+    places: [
+      "阿什哈达雾凇观赏带（小雾凇岛/万缕银丝，距市区11–16km，100天统计三星以上51天，出凇最稳首推）",
+      "江畔公园 & 松江东路（距吉林站1.8km打车5分钟，人少避堵；无官方预报易跑空，适合强雾凇日捡漏）",
+      "松江中路 & 江滨公园（市区酒店步行3–10分钟即达，出凇概率偏低，强降温日出门可看）",
+      "雾凇岛·韩屯/曾通（距市区35–45km，江湾树形最出片，1月底–2月初五星最多，村内仅农家火炕民宿）",
+      "松花湖度假区 / 北大湖（二三星概率90%+，沿江没看到雾凇可乘缆车上山看高山雾凇兜底）",
+      "北山公园 & 天主教堂 & 陨石博物馆（夜景俯瞰江城 + 室内暖和看“吉林一号”陨石）"
+    ],
+    activities: [
+      "凌晨4–5点刷【吉林市行】“雾凇晨报”：哪条观赏带3星以上就冲哪条，6:30前出发避开吉丰东线早高峰堵车",
+      "滑雪后去泡高山露天温泉体验冰火两重天",
+      "晚上围炉吃铜锅炭火乌拉满族火锅（酸菜白肉血肠）"
+    ],
+    tip: "推荐 2–3 天连住市区连锁；若串联松原+延吉，最推荐「D1住松原 → D2冬捕后转住吉林 → 后续连住吉林不搬家、延吉高铁1.5h当日往返 → 吉林直达回京」（支持3晚或4晚）。"
+  },
+  "松原": {
+    places: [
+      "查干湖捺钵广场（冬捕主会场，2025–2026雪季第24届冬捕节1月8日开幕、持续至2月末，看“祭湖·醒网”、马拉绞盘冰下走网与头鱼出网）",
+      "江南五色广场（松原市区核心集散点，冬捕季每日动态投入10–20辆免费直通车往返查干湖捺钵广场）",
+      "成吉思汗文化园 / 龙华寺（市区松花江畔地标，冬日雪景清净大气）",
+      "查干湖渔猎文化博物馆 & 妙因寺（冬捕文化与蒙藏古刹室内暖和可逛）"
+    ],
+    activities: [
+      "冬捕季在市区江南五色广场乘免费旅游直通车直达查干湖捺钵广场（省去郊区打车难，非冬捕季建议提前拼包车或打车约50–60分钟）",
+      "清晨7:00–8:30出发守候冰面下网起鱼奇观（湖面零下20℃+风硬，务必穿防风羽绒服、防滑雪地靴与面罩）",
+      "中午在湖边渔家或市区吃一锅热腾腾的查干湖胖头鱼全鱼宴/铁锅炖鱼、手把羊肉"
+    ],
+    tip: "松原适合安排 1–1.5 天（D1 下午抵松原住市区连锁，D2 全天查干湖冬捕，傍晚乘城际经长春转吉林市）。高铁票/机票等票根在松原雪季常可享A级景区及合作餐饮住宿优惠。"
+  },
+  "延吉": {
+    places: [
+      "延边大学网红墙（弹幕墙：朝汉双语LED招牌墙，冬季16:00–17:00亮灯后蓝调时刻最出片）",
+      "中国朝鲜族民俗园（40栋青瓦白墙传统建筑，雪后换朝鲜族服饰旅拍质感极佳）",
+      "水上市场早市（延吉烟火气天花板，6:00–8:30最热闹，现打打糕、米肠、牛肉汤饭、七彩米酒）",
+      "帽儿山国家森林公园 & 西市场（帽儿山登高看延吉雪城全景；西市场买辣白菜、明太鱼干等手信并直接邮寄）"
+    ],
+    activities: [
+      "清晨6:30冲水上市场喝热汤吃打糕，再去咖啡馆喝一杯带延吉Logo的冬日热美式",
+      "在暖气房里“以毒攻毒”吃一碗冰碴顺姬/服务大楼荞麦冷面配锅包肉",
+      "晚上吃炭火朝鲜族牛肉烤肉、全州石锅拌饭，或包车1小时去图们口岸看国门雪景"
+    ],
+    tip: "吉林市→延吉西高铁仅1.5h，单程极短！若不想在延吉搬行李，可连住吉林市，早上乘高铁1.5h来延吉逛民俗园+看网红墙亮灯+吃烤肉冷面，晚上乘高铁回吉林睡觉（当日往返极轻松）。"
+  },
+  "大连": {
+    places: [
+      "星海广场 & 跨海大桥最佳观景点（广场喂海鸥、走滨海木栈道看跨海大桥日落）",
+      "201路百年有轨电车（坐着墨绿色木质老电车穿梭在冬日老街）",
+      "渔人码头 & 威尼斯水城（欧式建筑群配海风与渔船，适合拍照）",
+      "大连自然博物馆 / 星海湾雕塑公园（室内看鲸鱼标本，室外逛海滨雕塑）"
+    ],
+    activities: [
+      "坐 201 路老式有轨电车从头坐到尾",
+      "体验海鲜澡堂或鲁能易汤海洋温泉",
+      "找一家本地老菜馆吃海胆水饺、海肠捞饭与脆皮焖子"
+    ],
+    tip: "推荐 2–3 天：地铁 1/2 号线几乎覆盖所有核心点，海风较冷注意戴帽子。"
+  },
+  "烟台": {
+    places: [
+      "金沙滩后沙广场 & 孤独的鲸（冬雪时沙滩覆雪配巨鲸雕塑，极佳打卡地）",
+      "烟台山景区 & 朝阳街（百年领事馆建筑群与灯塔，俯瞰渤海湾）",
+      "所城里历史文化街区（600年明代卫所老街，逛非遗小店喝热饮）",
+      "蓬莱阁（可动车或大巴去，看冬雪古阁与黄渤海分界线）"
+    ],
+    activities: [
+      "在金沙滩全季暖气房里喝茶等一场胶东海边冷流降雪",
+      "清晨吃一碗热乎乎的蓬莱小面配海鲜卤",
+      "去红酒博物馆（张裕酒文化博物馆）品鉴百年地下酒窖"
+    ],
+    tip: "推荐 2–3 天：烟台是著名“雪窝”，12–1月下雪概率高，雪后海边拍照极美。"
+  },
+  "威海": {
+    places: [
+      "火炬八街 & 国际海水浴场（尽头是大海的网红斜坡，冬雪后极具日漫感）",
+      "布鲁威斯号沉船（冬雪海浪中的搁浅巨轮，氛围感拉满）",
+      "荣成烟墩角 / 那香海天鹅湖（12–1月上万只西伯利亚大天鹅越冬，雪地喂天鹅）",
+      "幸福门 & 威高广场（城市地标看海，周边水汇温泉与美食云集）"
+    ],
+    activities: [
+      "包车或拼车走一次威海千里山海冬雪环线（火炬八街→猫头山→沉船→天鹅湖）",
+      "晚上去韩乐坊吃正宗韩式烤肉、脊骨汤、参鸡汤，再去威海特色水汇泡汤",
+      "在海边栈道看天鹅起飞"
+    ],
+    tip: "推荐 3 天 2 晚：市区住火炬八街或威高广场，抽 1 天去荣成看大天鹅和沉船。"
+  },
+  "长白山": {
+    places: [
+      "长白山北坡景区（冰封天池、长白瀑布、绿渊潭、聚龙温泉群）",
+      "雾凇漂流 / 魔界漂流（清晨零下二十度在雾气缭绕的不冻河顺水漂流）",
+      "雪岭 / 恩都里休闲度假街区（喂驯鹿、看林海雾凇、拍雪屋夜景）",
+      "二道白河镇美人松公园 & 云顶市集（免费逛雪松林海与夜市）"
+    ],
+    activities: [
+      "早起体验一次雾凇漂流（建议选水汽最足的 6:30–8:00 班次）",
+      "在北坡景区吃温泉煮鸡蛋（蛋清嫩滑蛋黄凝固的神奇体验）",
+      "滑完雪或下山后泡火山聚龙真温泉，舒缓寒意"
+    ],
+    tip: "推荐 3 天 2 晚：天池冬季受风雪影响有概率关闭，建议关注“长白山”官方公众号实时开放通知；手机务必贴暖宝宝防冻关机。"
+  },
+  "哈尔滨": {
+    places: [
+      "哈尔滨冰雪大世界（12月中下旬开园，大型冰雕城堡灯光与超长冰滑梯）",
+      "圣索菲亚教堂 & 中央大街（百年面包石路配俄式洋葱头教堂雪景）",
+      "红砖街早市（清晨 6–9 点吃油炸糕、羊杂汤、蛋堡，感受极寒早市）",
+      "松花江冰雪嘉年华 & 伏尔加庄园（江面冰上娱乐，或看俄式木屋雪景）"
+    ],
+    activities: [
+      "零下二十度在中央大街啃一根马迭尔原味冰棍",
+      "在中华巴洛克历史文化街区逛老道外建筑、吃老厨家锅包肉与张包铺",
+      "去哈药六厂“东北卢浮宫”拍照打卡"
+    ],
+    tip: "推荐 3 天 2 晚：地铁 2/3 号线覆盖几乎所有景点；冰雪大世界建议下午 3 点入园，一次看齐蓝调时刻与亮灯夜景。"
+  },
+  "长春": {
+    places: [
+      "净月潭国家森林公园（冬季蓝冰奇观、巨型雪雕、森林雪道滑雪）",
+      "54路有轨电车（坐复古文旅专列或普通电车穿行在白雪树林间）",
+      "“这有山”室内文旅小镇（零下二十度也能在温暖室内逛山城集市吃美食）",
+      "伪满皇宫博物院 & 长影旧址博物馆（沉浸式看民国与电影历史展）"
+    ],
+    activities: [
+      "傍晚坐一次 54 路有轨电车看车窗外雪景灯火",
+      "在净月潭冰面打卡蓝冰与雪世界",
+      "去桂林路胡同吃烤冷面、鸡汤豆腐串、老昌春饼与雪衣豆沙"
+    ],
+    tip: "推荐 2–3 天：长春室内文旅（这有山、长影旧址、一汽红旗文化馆）非常丰富，哪怕遇极寒大风天也不受影响。"
+  },
+  "平遥": {
+    places: [
+      "平遥古城墙 & 太和门（清晨登城墙看明清灰瓦覆雪与炊烟）",
+      "日升昌票号 & 县衙博物馆（看中国古代“华尔街”票号银库与升堂表演）",
+      "双林寺 / 镇国寺（世界遗产级古代彩塑艺术，冬季清净无人打扰）",
+      "《又见平遥》大型室内情境剧（非常值得一看的晋商主题沉浸演出）"
+    ],
+    activities: [
+      "住在古城太和门亚朵老宅院里喝茶看天井冬雪",
+      "逛南大街买现切平遥牛肉、喝老陈醋或沙棘汁",
+      "租一套晋商少奶奶/掌柜服饰在雪后古巷拍照"
+    ],
+    tip: "推荐 2 天 1 晚：古城石板路雪后较滑，穿防滑鞋；通票 3 天有效，可串联票号与城墙。"
+  },
+  "忻州": {
+    places: [
+      "忻州古城（免门票！明清建筑群+冬夜非遗打铁花+南北大街小吃街）",
+      "秀容书院（古城最高点，登亭俯瞰整座古城灯火与雪景）",
+      "云中河温泉旅游度假区（逛完古城去泡天然地热温泉康养）",
+      "五台山 / 雁门关（若时间充裕可包车前往，冬季古刹雪松禅意极浓）"
+    ],
+    activities: [
+      "晚上看古城非遗打铁花与民俗巡游",
+      "在古城以超亲民物价一路吃遍保德碗托、定襄蒸肉、神池月饼",
+      "冬天去云中河泡汤驱寒"
+    ],
+    tip: "推荐 2 天 1 晚：忻州古城吃喝消费非常实在，适合纯躺平逛吃看灯会。"
+  },
+  "本溪": {
+    places: [
+      "本溪水洞（洞外冰天雪地、洞内常年 8–10℃ 坐船游地下暗河，洞口常有雾凇）",
+      "关门山 / 关山湖风景区（冬季看壮观天然冰瀑与雪林）",
+      "汤沟 / 花溪沐温泉度假区（长白山余脉森林雪地真温泉）",
+      "小市镇美食街（必吃正宗本溪小市羊汤一条街）"
+    ],
+    activities: [
+      "上午游览“洞内暖春、洞外雾凇”的本溪水洞奇观",
+      "中午喝一碗奶白滚烫的小市羊汤配烤火烧",
+      "下午住进森林温泉泡雪地露天汤池"
+    ],
+    tip: "推荐 2 天 1 晚：高铁 3 小时直达本溪站，建议市区住连锁或直接打车/包车去水洞和汤沟温泉串联玩。"
+  },
+  "丹东": {
+    places: [
+      "鸭绿江断桥（抗美援朝历史地标，桥上可近距离望向对岸朝鲜新义州冬景）",
+      "安东老街（室内复古民国风情街，汇集东北与朝鲜族特色小吃）",
+      "虎山长城（明长城最东端起点，冬季人少登高望鸭绿江风光）",
+      "五龙背温泉（历史悠久的疗养真温泉，冬季泡汤极舒服）"
+    ],
+    activities: [
+      "冬日清晨逛丹东早市，实现“99红颜大草莓”和现蒸海鲜自由",
+      "在鸭绿江畔吃炭烤黄蚬子、朝鲜族冷面与打糕",
+      "晚上在断桥江边看两岸灯光对比"
+    ],
+    tip: "推荐 2 天 1 晚：丹东站就在市中心江边，吃住行极其集中，适合轻松逛吃。"
+  },
+  "锦州": {
+    places: [
+      "笔架山风景区（冬季退潮时现出通往海岛的“天路”与壮阔冰海奇观）",
+      "辽沈战役纪念馆（免费重磅历史博物馆，全景画馆非常震撼）",
+      "广济寺古塔历史文化街区（看千年辽代古塔与冬日老街）",
+      "凌河夜市 / 古塔夜市（东北烧烤宇宙中心，冬季依然热火朝天）"
+    ],
+    activities: [
+      "查好潮汐表去笔架山走一次冬日天桥看冰海",
+      "晚上专门留出肚子体验锦州小烧烤（万物皆可烤：烤排骨串、鸡爪、海鲜）",
+      "买一只正宗沟帮子熏鸡带回高铁上吃"
+    ],
+    tip: "推荐 2 天 1 晚：高铁仅 2 小时，非常适合周五晚出发、周日回的纯粹“吃烧烤+看冰海”周末游。"
+  },
+  "盘锦": {
+    places: [
+      "红海滩国家风景廊道（冬季虽无红碱蓬草，但可看辽河入海口无垠苇海雪原与海冰奇观）",
+      "辽河口冰凌湿地观鸟（冬季有机会看到越冬丹顶鹤、大天鹅与成群海鸥）",
+      "鼎翔生态旅游区 / 苇海蟹滩（冬季芦苇荡苍茫摄影）",
+      "红海滩温泉或兴隆台洗浴（玩完冰海去泡热汤）"
+    ],
+    activities: [
+      "在北方少见的“辽河冰海与芦苇雪原”交界处拍大气风光片",
+      "吃正宗盘锦大米配河蟹豆腐、碱地柿子与渔家炖杂鱼",
+      "去兴隆台核心商圈逛吃泡汤"
+    ],
+    tip: "推荐 2 天 1 晚：高铁 2 小时出头即达，适合喜欢人少清净、看冰海湿地奇观的旅行。"
+  },
+  "呼和浩特": {
+    places: [
+      "大召无量寺 & 塞上老街（红墙白雪与藏传佛教古寺，逛老街买皮具奶制品）",
+      "内蒙古博物院（国家一级馆，恐龙化石与草原游牧文物极震撼，室内暖和）",
+      "马鬃山滑雪场（距离市区仅 30 分钟的专业滑雪场，交通极便）",
+      "清固伦恪靖公主府（保存完好的清代塞外公主府，雪后庭院极静美）"
+    ],
+    activities: [
+      "早上去德顺源/老绥元体验一次硬核内蒙早茶（羊肉烧麦+咸奶茶+焙子）",
+      "晚上吃一顿冒着白烟的冰煮羊或手把羊肉",
+      "下午去内蒙古博物院避寒看展"
+    ],
+    tip: "推荐 2 天 1 晚：高铁仅需 2 小时，地铁覆盖主要点位，寒冬需注意手机防冻。"
+  },
+  "洛阳": {
+    places: [
+      "龙门石窟（冬季淡季人少，可以静静欣赏卢舍那大佛与伊水冬景）",
+      "老君山（冬雪后的金顶道观群与云海玉树琼花，绝美仙境打卡地）",
+      "应天门 & 明堂天堂 / 洛邑古城（夜晚穿汉服赏盛唐建筑灯光秀）",
+      "洛阳博物馆 & 古墓博物馆（十三朝古都精华，室内温暖极其好逛）"
+    ],
+    activities: [
+      "清晨喝一碗配饼丝的滚烫牛肉汤或羊肉汤暖身",
+      "晚上看应天门 3D 投影灯光秀、逛十字街夜市",
+      "若遇下雪，务必抽 1 天乘索道登老君山看雪景金顶"
+    ],
+    tip: "推荐 3 天 2 晚：D1 市区龙门石窟+博物馆+应天门夜景；D2 老君山一日游（带防滑冰爪）；D3 洛邑古城+喝汤返程。"
+  }
+};
+
+const CITY_SCENERY = {
+  "大同": "heritage",
+  "沈阳": "skyline",
+  "青岛": "sea",
+  "吉林市": "rime",
+  "大连": "sea",
+  "烟台": "sea",
+  "威海": "sea",
+  "长白山": "mountain",
+  "哈尔滨": "rime",
+  "忻州": "heritage",
+  "平遥": "heritage",
+  "丹东": "rime",
+  "本溪": "mountain",
+  "长春": "rime",
+  "呼和浩特": "heritage",
+  "洛阳": "mountain",
+  "锦州": "sea",
+  "盘锦": "rime",
+  "松原": "rime",
+  "延吉": "heritage"
+};
+
+const POINTS = [
+  // ================= 大同 =================
+  {
+    id: "city-datong", city: "大同", cat: "city", short: "大同", timeBadge: "1h45m", overviewOffset: "pin-offset-left",
+    title: "山西·大同（1h45m 高铁圈首选）",
+    lat: 40.0768, lng: 113.3001,
+    hsrTime: "最快约 1小时45分（北京北/清河 → 大同南）",
+    localTraffic: "打车极便宜方便（古城/云冈石窟间打车10–25元），也有景区直通车。",
+    summary: "2小时内高铁圈综合实力最强！冬雪古城墙+云冈石窟震撼人文，刀削面/羊杂/凉粉美食密集，且有2025新开业亚朵。",
+    foodSummary: "喜晋道/东方削面/凤临阁刀削面、浑源凉粉、广灵羊杂、百花烧卖",
+    evidences: [{
+      title: "大同三天两夜：酒店篇（平城西环路亚朵实测）",
+      quote: "2025年新开业亚朵，风景美前方无遮挡，打车去云冈石窟二十几块、去古城也很方便。",
+      url: "https://www.xiaohongshu.com/explore/6aced9f40000000015007734?xsec_token=ABV8vviyMAhHbo07ATOMsas5Jvt16jxrdurs9ndcGOXFE=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-datong-atour", city: "大同", cat: "hotel", short: "西环路亚朵",
+    title: "大同古城西环路亚朵酒店（2025新开业）",
+    lat: 40.0885, lng: 113.2640,
+    group: "亚朵集团",
+    viewDesc: "前方无遮挡开阔城景视野，临近路口但不吵，设施全新。",
+    trafficDesc: "距大同南站打车约15分钟；去云冈石窟打车20多元；去古城核心区约3–4公里（打车10分钟）。",
+    evidences: [{
+      title: "大同三天两夜：酒店篇（住客实测）",
+      quote: "2025年开业，三天两晚双人床共741元，风景很美前方无遮挡，去喜晋道分店和云冈石窟都十多块/二十几块打车即达。",
+      url: "https://www.xiaohongshu.com/explore/6aced9f40000000015007734?xsec_token=ABV8vviyMAhHbo07ATOMsas5Jvt16jxrdurs9ndcGOXFE=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-datong-ji", city: "大同", cat: "hotel", short: "全季·古城东门",
+    title: "全季酒店（大同古城东门店）",
+    lat: 40.0920, lng: 113.3185,
+    group: "华住会",
+    viewDesc: "紧邻大同古城东城门，步行看古城雪景与城墙夜景灯会。",
+    trafficDesc: "步行进古城，打车往返大同南站约20分钟。",
+    evidences: [{
+      title: "全季酒店大同古城东门店（住客分享）",
+      quote: "小红书用户实测推荐的古城边华住会连锁落脚点，逛古城吃美食步行可达。",
+      url: "https://www.xiaohongshu.com/search_result/6a26d8e90000000036001eca?xsec_token=AB9delfU9Q2yPNxea-rThN66N7Dke2V0VIl6GgQE5rPVI=&xsec_source="
+    }]
+  },
+  {
+    id: "scenic-datong-yungang", city: "大同", cat: "scenic", short: "云冈石窟",
+    title: "云冈石窟 & 大同古城墙雪景",
+    lat: 40.1097, lng: 113.1332,
+    summary: "冬季淡季人少清净，阳光映照北魏大佛与白雪古城墙，出片率极高。",
+    trafficDesc: "从西环路亚朵打车约15–20分钟（20余元）或乘公交直达。"
+  },
+  {
+    id: "food-datong-street", city: "大同", cat: "food", short: "古城美食圈",
+    title: "大同古城美食圈（鼓楼/华严寺周边）",
+    lat: 40.0915, lng: 113.2978,
+    summary: "聚集喜晋道、凤临阁（百花烧卖）、紫泥369粗粮季、帅府街羊杂粉等。",
+    trafficDesc: "古城内步行即可串联，西环路/东门店打车10分钟内。"
+  },
+
+  // ================= 沈阳 =================
+  {
+    id: "city-shenyang", city: "沈阳", cat: "city", short: "沈阳", timeBadge: "2.5h",
+    title: "辽宁·沈阳（2.5–3h 高铁·高空景观天花板）",
+    lat: 41.8085, lng: 123.4315,
+    hsrTime: "约 2小时30分 – 3小时（北京朝阳/北京站 → 沈阳/沈阳北）",
+    localTraffic: "地铁网络极发达，景点/酒店/商圈基本地铁直达，打车起步价便宜。",
+    summary: "3小时内综合性价比最高！不仅有故宫红墙雪景与顶级洗浴温泉，还有48–54层超高空俯瞰彩电塔日落的华住会全季与城际酒店。",
+    foodSummary: "老四季鸡架抻面、西塔韩式烤肉、沈阳铁锅炖、彩电塔夜市、清河半岛温泉",
+    evidences: [{
+      title: "全网首发｜沈阳全季彩电塔景观选房攻略",
+      quote: "全景大床在48-50F、行政全景大床在51-54F，床正对彩电塔与日落天际线！",
+      url: "https://www.xiaohongshu.com/explore/6afaae23000000002a02ae94?xsec_token=ABg_prZShEv5cG5iP2qJIMu3p57OJT8s6Y7VC_yySXMdU=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-shenyang-ji", city: "沈阳", cat: "hotel", short: "全季48F/城际",
+    title: "全季酒店（青年大街彩电塔/茂业店）& 城际酒店",
+    lat: 41.7875, lng: 123.4390,
+    group: "华住会（全季 / 城际 IntercityHotel）",
+    viewDesc: "48–54层超高空落地窗！推荐「全景大床房/行政全景大床房（如06号房）」，躺在床上正对沈阳彩电塔、青年公园雪景与城市日落；同栋城际酒店开放式套房视野同样惊艳。",
+    trafficDesc: "地铁2号线青年公园/市图书馆站步行可达，地铁直达沈阳故宫、中街、沈阳站。",
+    evidences: [
+      {
+        title: "全网首发｜沈阳全季彩电塔景观选房攻略-中",
+        quote: "全季全景大床48-50F、行政全景51-54F，06房正对彩电塔与日落，随便拍都像艾迪逊；城际开放套性价比也很高。",
+        url: "https://www.xiaohongshu.com/explore/6afaae23000000002a02ae94?xsec_token=ABg_prZShEv5cG5iP2qJIMu3p57OJT8s6Y7VC_yySXMdU=&xsec_source=pc_feed"
+      },
+      {
+        title: "第一次住48楼的全季👀",
+        quote: "767赞高空全季实拍体验，青年大街高空城市天际线视野。",
+        url: "https://www.xiaohongshu.com/search_result/6a7ff811000000003301cec7?xsec_token=ABqEqeWN0szESShPj08p6Uncipnt-HQk7k23P6EJDgSx8=&xsec_source="
+      }
+    ]
+  },
+  {
+    id: "hotel-shenyang-atour", city: "沈阳", cat: "hotel", short: "沈阳亚朵S",
+    title: "沈阳亚朵S酒店（高空城景）",
+    lat: 41.7955, lng: 123.4335,
+    group: "亚朵集团",
+    viewDesc: "高空城景房视野开阔，亚朵S设计质感与早餐口碑佳。",
+    trafficDesc: "位于青年大街核心轴，地铁2号线出行极其方便。",
+    evidences: [{
+      title: "打卡沈阳第一家亚朵s，高空美景",
+      quote: "311赞真实体验，高空城市景观与亚朵S配套。",
+      url: "https://www.xiaohongshu.com/search_result/69223b72000000001e026493?xsec_token=ABOwT_rE1ppjEW43zR--2MoScGaDEbH6cu9wCs0-hi9qE=&xsec_source="
+    }]
+  },
+  {
+    id: "scenic-shenyang-gugong", city: "沈阳", cat: "scenic", short: "沈阳故宫",
+    title: "沈阳故宫（冬日红墙白雪）",
+    lat: 41.7963, lng: 123.4510,
+    summary: "冬天雪后红墙琉璃瓦绝美，紧邻张学良旧居与中街步行街。",
+    trafficDesc: "地铁1号线中街站/怀远门站步行约8分钟。"
+  },
+  {
+    id: "food-shenyang-xita", city: "沈阳", cat: "food", short: "西塔美食街",
+    title: "西塔朝鲜族美食街 & 老四季",
+    lat: 41.7985, lng: 123.4060,
+    summary: "烤鳗鱼、韩式烤肉、打糕、雪花冰、鸡架抻面，冬季热气腾腾的美食核心区。",
+    trafficDesc: "地铁2号线市府大路站或打车10分钟即达。"
+  },
+
+  // ================= 青岛 =================
+  {
+    id: "city-qingdao", city: "青岛", cat: "city", short: "青岛", timeBadge: "3h07m",
+    title: "山东·青岛（3h07m 高铁·躺在床上看一线海景）",
+    lat: 36.0710, lng: 120.3826,
+    hsrTime: "最快约 3小时07分（北京南 → 青岛/青岛北）",
+    localTraffic: "地铁2号线/3号线串联五四广场、栈桥、台东、小麦岛，沿海步行+打车极省心。",
+    summary: "恰好卡在3小时黄金圈！冬季淡季海景连锁酒店价格大幅回落（平日约600元档），能看栈桥成群海鸥+红瓦绿树+海鲜大餐。",
+    foodSummary: "船歌鱼水饺、海肠捞饭、油泼扇贝、台东夜市、老青岛啤酒屋",
+    evidences: [{
+      title: "青岛亚朵S | 躺在床上看一线海景",
+      quote: "1300赞高赞实测！五四广场旁出门就是海，高级海景大床房将五四广场和情人坝尽收眼底。",
+      url: "https://www.xiaohongshu.com/explore/6aabd317000000002b011039?xsec_token=ABrV8vNCbUkePh8LgDMXaD0AMSLMc8Xnb4qHcfgTmvU3E=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-qingdao-atours", city: "青岛", cat: "hotel", short: "浮山湾亚朵S",
+    title: "青岛五四广场浮山湾海景亚朵S酒店",
+    lat: 36.0620, lng: 120.3855,
+    group: "亚朵集团（亚朵S）",
+    viewDesc: "五四广场旁一线海景！推荐「高级海景大床房」，躺在床上或窝在窗边喝茶就能把浮山湾、五四广场和情人坝尽收眼底（注：每间窗景大小有差异，可提前备注高楼层正面海景）。",
+    trafficDesc: "地铁2/3号线五四广场站步行可达，去八大关、小麦岛、栈桥均可地铁或沿滨海步道漫步。",
+    evidences: [
+      {
+        title: "青岛亚朵S | 躺在床上看一线海景",
+        quote: "一片海岸线将五四广场和情人坝尽收眼底，非国庆节假日约600多元，早餐有西班牙火腿配蜜瓜和现做明档。",
+        url: "https://www.xiaohongshu.com/explore/6aabd317000000002b011039?xsec_token=ABrV8vNCbUkePh8LgDMXaD0AMSLMc8Xnb4qHcfgTmvU3E=&xsec_source=pc_feed"
+      },
+      {
+        title: "在青岛，这家亚朵S酒店让我拥有了整片海",
+        quote: "1006赞实拍，浮山湾海景亚朵S Staycation 体验。",
+        url: "https://www.xiaohongshu.com/search_result/6aa3f0340000000012024cd8?xsec_token=ABFdi2wH1iziz_owCsEp0ZZN0-UXtPz9xjmuOd6RV-z0o=&xsec_source="
+      }
+    ]
+  },
+  {
+    id: "scenic-qingdao-zhanqiao", city: "青岛", cat: "scenic", short: "栈桥海鸥",
+    title: "栈桥看海鸥 & 八大关冬日漫步",
+    lat: 36.0604, lng: 120.3195,
+    summary: "12月–1月青岛栈桥满天红嘴鸥，配欧式老建筑与冬日暖阳，拍照氛围感极强。",
+    trafficDesc: "地铁1号线/3号线青岛站出站即达栈桥。"
+  },
+  {
+    id: "food-qingdao-taidong", city: "青岛", cat: "food", short: "台东/海鲜街",
+    title: "台东步行街 & 闽江路海鲜美食圈",
+    lat: 36.0772, lng: 120.3652,
+    summary: "海肠捞饭、墨鱼水饺、烤海鲜、青岛原浆鲜啤。",
+    trafficDesc: "地铁2号线直达台东站，五四广场周边即闽江路/云霄路美食街。"
+  },
+
+  // ================= 吉林市 =================
+  {
+    id: "city-jilin", city: "吉林市", cat: "city", short: "吉林市", timeBadge: "3h20m",
+    title: "吉林·吉林市（最快3h20m·松花江雾凇之都）",
+    lat: 43.8480, lng: 126.5496,
+    hsrTime: "直达高铁最快约 3小时20分（G3636等，多数车次3.5–5h，北京朝阳 → 吉林）",
+    localTraffic: "市区松花江畔打车起步价；去阿什哈达建议6:30前打车避堵（20–30分钟，早高峰可堵至1小时）；雾凇岛约35–45km需包车/拼车。",
+    summary: "你最关注的雾凇目的地！综合小红书两派实测对比：阿什哈达出凇最稳（100天预报三星以上51天），市区江畔/松江路人少近站但普通日易跑空（仅6–11天），建议每天凌晨看【吉林市行】星级晨报动态选点。",
+    foodSummary: "乌拉满族火锅（铜锅炭火酸菜白肉）、锅包肉、雪衣豆沙、朝鲜族冷面",
+    evidences: [
+      {
+        title: "吉林市酒店测评2（松花江边新设施江景）",
+        quote: "就在江边、离财富广场不远，部分房型可直接看到松花江，设施新且隔音好。",
+        url: "https://www.xiaohongshu.com/explore/69e4637d000000001a02ec43?xsec_token=ABsqDUVo-YCRZbn7fS7gBDI1datwDNsR1WYfMjOjGnNPY=&xsec_source=pc_feed"
+      },
+      {
+        title: "如果吉林雾凇只能推荐一个地方❄️（100天预报统计）",
+        quote: "追踪100天【吉林市行】晨报：三星以上天数阿什哈达51天、雾凇岛26天、江滨公园11天、松江东/中路各6天，两个滑雪场二三星占90%以上。",
+        url: "https://www.xiaohongshu.com/explore/694381f3000000001f00ebeb?xsec_token=ABM9rDqJjznTvnBSzB-ZQ0QGQyA2XFFrmQycr8rECoeuE=&xsec_source=pc_search"
+      }
+    ]
+  },
+  {
+    id: "hotel-jilin-river", city: "吉林市", cat: "hotel", short: "松花江连锁带",
+    title: "松花江畔连锁酒店带（亚朵/汉庭/你好/江景地标）",
+    lat: 43.8400, lng: 126.5558,
+    group: "亚朵 / 华住会（汉庭/全季/你好）& 世贸万锦江景地标",
+    viewDesc: "雾凇岛与阿什哈达周边无全国连锁（仅民宿/农家乐）；市区主流连锁集中于距江边步行2–10分钟的北京路/火炬大厦/财富广场（如市政府北京路亚朵、汉庭、江滨公园汉庭、你好酒店），推窗正对一线江景则选本地地标世贸万锦大酒店。",
+    trafficDesc: "距吉林站打车约10分钟，步行可达松江中路/江滨公园，早起去阿什哈达或去北山公园/天主教堂都很顺。",
+    evidences: [
+      {
+        title: "吉林市酒店测评2",
+        quote: "位置就在松花江边、离财富广场不远，部分房型看江，设施新有智能马桶。",
+        url: "https://www.xiaohongshu.com/explore/69e4637d000000001a02ec43?xsec_token=ABsqDUVo-YCRZbn7fS7gBDI1datwDNsR1WYfMjOjGnNPY=&xsec_source=pc_feed"
+      },
+      {
+        title: "来吉林玩住你好酒店 还送溜肉段❓",
+        quote: "华住会旗下你好酒店在吉林市的特色服务体验。",
+        url: "https://www.xiaohongshu.com/search_result/6b1bd4a6000000000a03dd45?xsec_token=AB6Z5tNZ48UX5KDN-iwEEM6LKR1-kyoAZ79dKDFmSfWyk=&xsec_source="
+      }
+    ]
+  },
+  {
+    id: "scenic-jilin-wusong", city: "吉林市", cat: "scenic", short: "阿什哈达雾凇",
+    title: "阿什哈达雾凇观赏带（小雾凇岛 / 万缕银丝）",
+    lat: 43.7650, lng: 126.6250,
+    summary: "【成功率首推】紧邻丰满水电站上游，水汽最足。100天晨报统计三星以上51天（四五星占36.3%），免费2km木栈道。痛点：早高峰7:30后吉丰东线易堵车（打车可能40–60分钟）且游客多。",
+    trafficDesc: "距吉林站约11–16km，建议6:30前打车出发（约20–30分钟）或乘旅游专线。",
+    evidences: [{
+      title: "如果吉林雾凇只能推荐一个地方❄️（艾玛芸📸）",
+      quote: "只推荐一个地方就是阿什哈达！12月下旬–2月概率高、2月上旬几乎天天五星；万一当天没有可转去松花湖滑雪场。",
+      url: "https://www.xiaohongshu.com/explore/694381f3000000001f00ebeb?xsec_token=ABM9rDqJjznTvnBSzB-ZQ0QGQyA2XFFrmQycr8rECoeuE=&xsec_source=pc_search"
+    }]
+  },
+  {
+    id: "scenic-jilin-jiangpan", city: "吉林市", cat: "scenic", short: "江畔公园避堵",
+    title: "江畔公园 & 松江东路（近吉林站小众避堵点）",
+    lat: 43.8455, lng: 126.5785,
+    summary: "【避堵/赶车捡漏】距吉林站仅1.8km，基本只有本地人遛弯。缺点是无官方星级预报、普通日极易跑空（松江东路100天统计三星以上仅6天）；建议先看一眼，没凇再转阿什哈达。",
+    trafficDesc: "吉林站打车约5分钟；附近财神宾馆可白天寄存行李（约10元）。",
+    evidences: [{
+      title: "吉林看雾凇独家攻略（惟江上之清风）",
+      quote: "小雾凇岛16公里早高峰易堵1小时且人多；江畔公园离吉林站1.8公里、人少不堵，适合强雾凇日避堵或带行李中转。",
+      url: "https://www.xiaohongshu.com/explore/695678dd000000001e005ef8?xsec_token=ABOD_iV__uAtmJScSDVEdK6kUvc1xLe4At1bOFJJ9naCw=&xsec_source=pc_search"
+    }]
+  },
+  {
+    id: "scenic-jilin-songjiang", city: "吉林市", cat: "scenic", short: "松江中路雾凇",
+    title: "松江中路 & 江滨公园（市区城市雾凇带）",
+    lat: 43.8355, lng: 126.5510,
+    summary: "【出门即看】吉林大桥至临江门大桥沿江长廊，配城市建筑与大桥逆光极美，免费。100天晨报统计三星以上仅6–11天，适合市区酒店步行晨练、或预报3星以上时就近观赏。",
+    trafficDesc: "市政府北京路亚朵/汉庭/世贸万锦步行2–10分钟即达江边。"
+  },
+  {
+    id: "scenic-jilin-wusongdao", city: "吉林市", cat: "scenic", short: "雾凇岛(韩屯)",
+    title: "雾凇岛（乌拉街韩屯村 / 曾通村）",
+    lat: 44.0880, lng: 126.4450,
+    summary: "【传统摄影大片】四面环水、老树形好，100天统计三星以上26天，五星主要集中在1月底–2月初。村内无连锁酒店，多为东北火炕农家民宿（含接送）。",
+    trafficDesc: "距市区约35–45km，早起包车/拼车约1小时，或前晚住韩屯民宿清晨上岛。"
+  },
+  {
+    id: "scenic-jilin-songhuahu", city: "吉林市", cat: "scenic", short: "松花湖高山雾凇",
+    title: "万科松花湖度假区（高山雾凇兜底）",
+    lat: 43.6710, lng: 126.6630,
+    summary: "【沿江无凇兜底】高海拔山地雾凇，100天统计二三星占90%以上，几乎每天可看；不滑雪也可买观光缆车票登顶赏林海雪原。",
+    trafficDesc: "距市区约15–20km，打车或雪场直通车约30–40分钟。"
+  },
+  {
+    id: "food-jilin-wula", city: "吉林市", cat: "food", short: "乌拉满族火锅",
+    title: "乌拉满族火锅 & 老白肉馆",
+    lat: 43.8300, lng: 126.5650,
+    summary: "吉林市冬季灵魂美食：铜锅炭火炖酸菜、海鲜、血肠、白肉，配麻酱蒜泥。",
+    trafficDesc: "江边商圈打车5–10分钟。"
+  },
+
+  // ================= 大连 =================
+  {
+    id: "city-dalian", city: "大连", cat: "city", short: "大连", timeBadge: "3h36m",
+    title: "辽宁·大连（3h36m 高铁·跨海大桥海景亚朵）",
+    lat: 38.9140, lng: 121.6147,
+    hsrTime: "最快约 3小时36分（北京朝阳 → 大连北）",
+    localTraffic: "地铁1/2号线覆盖高铁站、星海广场、中山广场，还有201路百年有轨电车体验。",
+    summary: "海景亚朵密度极高！高新万达店可推窗看星海湾跨海大桥全景，星海湾店下楼即雕塑公园，美食与海鲜兼备。",
+    foodSummary: "海胆水饺、海肠捞饭、焖子、大连老菜、铁板鱿鱼",
+    evidences: [{
+      title: "大连亚朵极限4选1（真实避雷与推荐）",
+      quote: "星海湾高层亚朵下楼就是雕塑公园，俄罗斯风情街亚朵近中山广场；注意东港部分酒店可能有酒吧或航线噪音。",
+      url: "https://www.xiaohongshu.com/explore/6ab48fc8000000001500c982?xsec_token=ABYpr7-WxHD36FBAp6ZlLNghFcFP78dds1UvrvRGxMT0o=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-dalian-bridge", city: "大连", cat: "hotel", short: "大桥海景亚朵S",
+    title: "大连高新万达星海湾大桥海景亚朵S酒店",
+    lat: 38.8615, lng: 121.5315,
+    group: "亚朵集团（亚朵S）",
+    viewDesc: "位于高新区环涛路南海中心，推窗直面星海湾跨海大桥与辽阔海景，夜色大桥灯光绝美。",
+    trafficDesc: "地铁1号线高新园区站附近，前往星海广场、圣亚海洋世界车程10分钟内；距大连北站地铁1号线可直达或打车约40分钟。",
+    evidences: [{
+      title: "大连高新万达星海湾大桥海景亚朵酒店",
+      quote: "星海湾大桥海景实拍，高新区海景亚朵热门之选。",
+      url: "https://www.xiaohongshu.com/search_result/6b0e785a0000000034011232?xsec_token=ABCD9vS12wyQ6tPdm8xHSbcpAVO3uwsL3fB4p-MwXhLqo=&xsec_source="
+    }]
+  },
+  {
+    id: "hotel-dalian-xinghai-ji", city: "大连", cat: "hotel", short: "全季·星海广场",
+    title: "全季酒店（大连星海广场店）/ 星海湾海景亚朵",
+    lat: 38.8840, lng: 121.5860,
+    group: "华住会（全季）/ 亚朵集团",
+    viewDesc: "星海广场核心区，步行看海、喂海鸥、看星海湾雕塑公园与跨海大桥。",
+    trafficDesc: "地铁1号线星海广场站附近，去市内各景点均很便捷。",
+    evidences: [{
+      title: "求助！全季大连星海广场海景酒店",
+      quote: "全季星海广场海景房讨论。",
+      url: "https://www.xiaohongshu.com/search_result/6afeae0000000000230107df?xsec_token=ABN4gOzvo673D35SmbRfsTtY-OOefnJNVhgINZJP0_rzU=&xsec_source="
+    }]
+  },
+  {
+    id: "scenic-dalian-xinghai", city: "大连", cat: "scenic", short: "星海湾大桥",
+    title: "星海广场 & 跨海大桥日落",
+    lat: 38.8750, lng: 121.5950,
+    summary: "冬季海风清冽但阳光通透，广场喂海鸥+跨海大桥全景非常适合慢逛。",
+    trafficDesc: "地铁1号线直达。"
+  },
+  {
+    id: "food-dalian-zhongshan", city: "大连", cat: "food", short: "中山老菜/夜市",
+    title: "交大夜市 / 中山广场老菜馆",
+    lat: 38.9225, lng: 121.6440,
+    summary: "品尝日丰园海肠捞饭、品海楼大连老菜、海胆水饺。",
+    trafficDesc: "地铁2号线中山广场站周边。"
+  },
+
+  // ================= 烟台 & 威海 =================
+  {
+    id: "city-yantai", city: "烟台", cat: "city", short: "烟台", timeBadge: "4h04m", overviewOffset: "pin-offset-ul",
+    title: "山东·烟台（4h04m 高铁·暖气房看雪和大海）",
+    lat: 37.4638, lng: 121.4479,
+    hsrTime: "最快约 4小时04分（北京南 → 烟台）",
+    localTraffic: "烟台站打车20分钟可达金沙滩后沙广场，沿海公交顺畅。",
+    summary: "胶东著名的“雪窝”，冬季下雪概率高！金沙滩后沙广场全季实现“暖气房里喝茶看雪和大海”。",
+    foodSummary: "蓬莱小面、鲅鱼水饺、葱烧海参、烟台焖子、鲁菜海鲜",
+    evidences: [{
+      title: "全季金沙滩后沙店测评（451赞）",
+      quote: "过马路就是细腻沙滩，大堂和海景房躺着看海看日落；评论区盛赞「冬天暖气房间喝着茶，看着雪和大海」。",
+      url: "https://www.xiaohongshu.com/explore/6a4a2929000000001702c20f?xsec_token=ABB6xI3RrypHCUPtGDsKfaIQsY4PZPpxMD_Xof0brdsiA=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-yantai-ji", city: "烟台", cat: "hotel", short: "全季·金沙滩",
+    title: "全季酒店（烟台开发区金沙滩后沙广场店）",
+    lat: 37.5745, lng: 121.2779,
+    group: "华住会",
+    viewDesc: "一线零距离海景！推荐「海景大床房（带飘窗）」，过马路即沙滩与网红“孤独的鲸”，大堂落地窗也能看海，冬季暖气房内看雪看海极治愈。",
+    trafficDesc: "距烟台站/烟台西站打车约20分钟。",
+    evidences: [{
+      title: "全季金沙滩后沙店测评",
+      quote: "非旺季400-500元左右，进房间就被海景美呆，推荐海景大床房带飘窗。",
+      url: "https://www.xiaohongshu.com/explore/6a4a2929000000001702c20f?xsec_token=ABB6xI3RrypHCUPtGDsKfaIQsY4PZPpxMD_Xof0brdsiA=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "city-weihai", city: "威海", cat: "city", short: "威海", timeBadge: "4h29m", overviewOffset: "pin-offset-dr",
+    title: "山东·威海（4h29m 高铁·冬雪海滨童话）",
+    lat: 37.5131, lng: 122.1204,
+    hsrTime: "最快约 4小时29分（北京南 → 威海）",
+    localTraffic: "城区不大，打车起步价即可串联幸福门、威高广场、火炬八街，去荣成天鹅湖可乘城际或拼车。",
+    summary: "冬季看雪+看海+看大天鹅的热门地！火炬八街与幸福门周边有桔子、全季5.0等华住会门店。",
+    foodSummary: "韩乐坊正宗韩餐、乳山生蚝、海鲜锅贴、鲅鱼饺子",
+    evidences: [{
+      title: "威海酒店决赛圈！（316赞）",
+      quote: "评论区真实推荐火炬八街桔子酒店、威高广场幸福门店桔子（附近吃的多且有地下温泉水汇）及全季5.0。",
+      url: "https://www.xiaohongshu.com/explore/696a92f5000000002102a281?xsec_token=ABCuZx59jCQ9r6excTFADzVCEp-gaJ8hsTNgmyEfeSOvM=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-weihai-orange", city: "威海", cat: "hotel", short: "威海桔子/全季",
+    title: "桔子酒店（威海火炬八街店 / 威高广场幸福门店）",
+    lat: 37.5310, lng: 122.0600,
+    group: "华住会（桔子 / 全季5.0）",
+    viewDesc: "火炬八街店出门即网红斜坡与大海雪景；威高广场幸福门店地段繁华、吃喝及水汇温泉极集中。",
+    trafficDesc: "威海站打车至幸福门约15分钟、至火炬八街约25分钟。",
+    evidences: [{
+      title: "威海酒店决赛圈！",
+      quote: "真实住客建议：看景/网红街选火炬八街桔子，吃喝泡汤方便选威高广场幸福门店，安静选全季5.0。",
+      url: "https://www.xiaohongshu.com/explore/696a92f5000000002102a281?xsec_token=ABCuZx59jCQ9r6excTFADzVCEp-gaJ8hsTNgmyEfeSOvM=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "scenic-weihai-huoju", city: "威海", cat: "scenic", short: "火炬八街",
+    title: "火炬八街 & 幸福门冬雪海景",
+    lat: 37.5370, lng: 122.0520,
+    summary: "尽头是大海的网红斜坡，冬季大雪后与海浪同框极具日漫冬日感。",
+    trafficDesc: "公交或打车直达。"
+  },
+
+  // ================= 长白山 =================
+  {
+    id: "city-changbaishan", city: "长白山", cat: "city", short: "长白山", timeBadge: "4h33m", overviewOffset: "pin-offset-dr",
+    title: "吉林·长白山（4h33m 高铁直达·推窗见雪山）",
+    lat: 42.4250, lng: 128.1480,
+    hsrTime: "最快约 4小时33分（北京朝阳 → 长白山站，沈佳高铁沈白段直达）",
+    localTraffic: "酒店多提供高铁站免费接站（仅10分钟车程），二道白河镇内步行或打车极便，去北坡集散中心就在镇边。",
+    summary: "你最心仪的天池+温泉+东北雪景，高铁已可4.5小时内直达！且二道白河镇新开了可直面长白山雪山的亚朵酒店。",
+    foodSummary: "朝鲜族烤肉、参鸡汤、铁锅炖、温泉煮鸡蛋、雪地火锅",
+    evidences: [{
+      title: "长白山推荐住在这家亚朵（108赞）",
+      quote: "新开业的云顶市集山景亚朵，离高铁站仅10分钟且送接站，房间窗户直接看到长白山！",
+      url: "https://www.xiaohongshu.com/explore/6ad6c55d0000000030004e68?xsec_token=ABoMn7_gL9Wc3UhhAca5o8NhwYQiy66geCrnCch2RPCtY=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-cbs-atour", city: "长白山", cat: "hotel", short: "云顶市集亚朵",
+    title: "长白山北坡集散中心云顶市集山景亚朵酒店",
+    lat: 42.4110, lng: 128.1510,
+    group: "亚朵集团",
+    viewDesc: "二道白河镇新开业，房间窗户直接正对长白山雪山山景！紧邻云顶市集与北坡集散中心。",
+    trafficDesc: "距长白山高铁站约10分钟车程，酒店提供免费接站服务；步行可达多处热门吃饭地，出镇去北坡景区大巴无缝衔接。",
+    evidences: [{
+      title: "长白山推荐住在这家亚朵",
+      quote: "地理位置很方便，几个吃饭热门地走过去就行，送接站，房间窗户直接可以看到长白山。",
+      url: "https://www.xiaohongshu.com/explore/6ad6c55d0000000030004e68?xsec_token=ABoMn7_gL9Wc3UhhAca5o8NhwYQiy66geCrnCch2RPCtY=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "scenic-cbs-tianchi", city: "长白山", cat: "scenic", short: "长白山天池",
+    title: "长白山北坡（天池 / 绿渊潭 / 火山温泉）",
+    lat: 42.0250, lng: 128.0550,
+    summary: "冬季冰封天池壮阔震撼，下山可泡火山真温泉、看雾凇漂流。",
+    trafficDesc: "从二道白河镇北坡集散中心统一乘景区环保车上山。"
+  },
+
+  // ================= 哈尔滨 =================
+  {
+    id: "city-harbin", city: "哈尔滨", cat: "city", short: "哈尔滨", timeBadge: "4h33m", overviewOffset: "pin-offset-ur",
+    title: "黑龙江·哈尔滨（4h33m 高铁·冰雪童话之城）",
+    lat: 45.7680, lng: 126.6250,
+    hsrTime: "最快约 4小时33分（北京朝阳 → 哈尔滨西）",
+    localTraffic: "地铁2号线/3号线直达中央大街、冰雪大世界、索菲亚教堂、哈尔滨西站，极不依赖自驾。",
+    summary: "冬季冰雪氛围全国顶流，地铁覆盖核心景区。中央大街与防洪纪念塔旁有多家亚朵、桔子水晶与城际酒店。",
+    foodSummary: "老厨家锅包肉、马迭尔冰棍、俄式西餐、红砖街早市、铁锅炖",
+    evidences: [{
+      title: "哈尔滨中央大街亚朵二选一（住客讨论）",
+      quote: "中央大街旁亚朵下楼即步行街，庭院大床房带大阳台，近防洪纪念塔和地铁站；周边还有城际和中央大街桔子水晶。",
+      url: "https://www.xiaohongshu.com/explore/6b137ff2000000000202dae0?xsec_token=ABL6vjitbe0di8e8rafiDZgc_GJrWjeRqsHnANOmZUpjE=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-hrb-crystal", city: "哈尔滨", cat: "hotel", short: "桔子水晶/亚朵",
+    title: "中央大街桔子水晶酒店 / 中央大街亚朵酒店",
+    lat: 45.7755, lng: 126.6180,
+    group: "华住会（桔子水晶/城际）/ 亚朵集团",
+    viewDesc: "地处中央大街核心区或防洪纪念塔旁，步行看索菲亚教堂雪景与松花江冰面，亚朵部分房型带阳台或街景。",
+    trafficDesc: "距哈尔滨西站地铁3号线或打车20–25分钟，出门即地铁2号线中央大街站，直达冰雪大世界。",
+    evidences: [{
+      title: "哈尔滨中央大街亚朵二选一，请帮忙看看",
+      quote: "评论区真实住客反馈：下楼就是中央大街、离防洪纪念塔和地铁站近；也可看同商圈华住会城际或中央大街桔子水晶。",
+      url: "https://www.xiaohongshu.com/explore/6b137ff2000000000202dae0?xsec_token=ABL6vjitbe0di8e8rafiDZgc_GJrWjeRqsHnANOmZUpjE=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "scenic-hrb-ice", city: "哈尔滨", cat: "scenic", short: "冰雪大世界",
+    title: "冰雪大世界 & 圣索菲亚教堂",
+    lat: 45.7860, lng: 126.5580,
+    summary: "12月中下旬开园，大型冰雕夜景配合索菲亚教堂飘雪。",
+    trafficDesc: "地铁2号线冰雪大世界站直达。"
+  },
+
+  // ================= 小众非省会宝藏：忻州 =================
+  {
+    id: "city-xinzhou", city: "忻州", cat: "city", short: "忻州·小众", timeBadge: "2h57m", overviewOffset: "pin-offset-dr",
+    title: "山西·忻州（2h57m 高铁·小众古城雪景+打铁花）",
+    lat: 38.4167, lng: 112.7342,
+    hsrTime: "最快约 2小时57分（北京西/北 → 忻州西）",
+    localTraffic: "忻州西站打车到古城仅5–6公里（约12分钟），古城内全部步行。",
+    summary: "非省会冷门宝藏！忻州古城免门票且冬季灯会与非遗打铁花氛围极浓，美食物价极亲民，古城内有亚朵和全季。",
+    foodSummary: "定襄蒸肉、保德碗托、神池月饼、原平锅盔、古城夜市小吃",
+    evidences: []
+  },
+  {
+    id: "hotel-xinzhou-atour", city: "忻州", cat: "hotel", short: "忻州古城亚朵",
+    title: "忻州古城亚朵酒店 / 全季酒店（忻州古城景区店）",
+    lat: 38.3970, lng: 112.7350,
+    group: "亚朵集团 / 华住会（全季）",
+    viewDesc: "紧邻忻州古城核心街区或主出入口，推窗或下楼即见青砖灰瓦古城灯笼夜景，步行看非遗打铁花。",
+    trafficDesc: "距忻州西站约5–6公里，打车约12分钟即达。",
+    evidences: []
+  },
+  {
+    id: "scenic-xinzhou-ancient", city: "忻州", cat: "scenic", short: "忻州古城",
+    title: "忻州古城 & 秀容书院冬夜灯会",
+    lat: 38.3950, lng: 112.7330,
+    summary: "免门票的晋北古城，冬季夜晚灯火璀璨，可看打铁花、逛南北大街。",
+    trafficDesc: "古城内步行游览。"
+  },
+
+  // ================= 小众非省会宝藏：平遥 =================
+  {
+    id: "city-pingyao", city: "平遥", cat: "city", short: "平遥·小众", timeBadge: "3h35m", overviewOffset: "pin-offset-dr",
+    title: "山西·平遥（3h35m 高铁·晋商老宅亚朵3.6）",
+    lat: 37.1887, lng: 112.1757,
+    hsrTime: "最快约 3小时35分（G625 北京丰台 → 平遥古城站）",
+    localTraffic: "太和门亚朵提供平遥古城高铁站免费观光车接站；古城内电瓶车与步行极其方便。",
+    summary: "世界文化遗产县级市！淡季冬季游人少、雪落明清城墙极具穿越感，新开的太和门亚朵3.6更是把酒店做成了晋商老宅博物馆。",
+    foodSummary: "平遥牛肉、碗托、栲栳栳、晋商过油肉、沙棘酸奶",
+    evidences: [{
+      title: "🔴平遥亚朵新店｜邂逅晋商老宅的东方美学🛁（1400赞）",
+      quote: "太和门旁陈家巷亚朵3.6新店，明清青砖灰瓦四合院+竹居天井，步行3分钟登城墙看古城晨雾，高铁站免费观光车接站！",
+      url: "https://www.xiaohongshu.com/explore/6a6889c5000000001101b864?xsec_token=ABR1y6HlIh3kJEJFUc9cpss62gG_xGAU-tSrInN7KucIU=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-pingyao-atour", city: "平遥", cat: "hotel", short: "太和门亚朵",
+    title: "平遥古城太和门亚朵酒店（亚朵3.6老宅新店）",
+    lat: 37.2020, lng: 112.1865,
+    group: "亚朵集团（亚朵3.6）",
+    viewDesc: "嵌在平遥古城明清老巷里的晋商院落！青砖灰瓦、天井竹居图书馆，步行3分钟登太和门城墙俯瞰整座古城雪景与晨雾。",
+    trafficDesc: "酒店提供平遥古城高铁站免费观光车接站；旁边也有全季酒店（平遥古城店/北门）。",
+    evidences: [{
+      title: "🔴平遥亚朵新店｜邂逅晋商老宅的东方美学🛁",
+      quote: "1400赞高赞实测！免费观光车在高铁站接站，步行三分钟到太和门登城墙。",
+      url: "https://www.xiaohongshu.com/explore/6a6889c5000000001101b864?xsec_token=ABR1y6HlIh3kJEJFUc9cpss62gG_xGAU-tSrInN7KucIU=&xsec_source=pc_feed"
+    }]
+  },
+
+  // ================= 小众非省会宝藏：本溪 =================
+  {
+    id: "city-benxi", city: "本溪", cat: "city", short: "本溪·小众", timeBadge: "3h03m", overviewOffset: "pin-offset-dr",
+    title: "辽宁·本溪（3h03m 高铁·水洞雾凇+雪地温泉）",
+    lat: 41.2940, lng: 123.7660,
+    hsrTime: "最快约 3小时03分（G177 北京朝阳 → 本溪站）",
+    localTraffic: "市区有全季等连锁；去本溪水洞/汤沟花溪沐雪地温泉可打车或包车（约40–70分钟）。",
+    summary: "超小众但冬季体验极佳！看本溪水洞洞口奇特的雾凇与关门山冰瀑，泡山林真温泉，喝一碗滚烫的小市羊汤。",
+    foodSummary: "小市羊汤（必喝！）、本溪烤豆皮、长宽猪蹄、东北铁锅炖",
+    evidences: [{
+      title: "不在冰岛♨️在辽宁本溪（585赞）",
+      quote: "本溪冬季雪地温泉实拍，媲美冰岛蓝湖的雪山泡汤体验。",
+      url: "https://www.xiaohongshu.com/search_result/6a942033000000000a00a008?xsec_token=ABC-p4_izAaBBnCwRxMnBOmRVLoK7SqAljzE1TaxxcB_g=&xsec_source="
+    }]
+  },
+  {
+    id: "hotel-benxi-hotspring", city: "本溪", cat: "hotel", short: "花溪沐温泉/全季",
+    title: "本溪花溪沐温泉酒店 / 市区全季酒店",
+    lat: 41.2350, lng: 124.1850,
+    group: "雪地温泉度假酒店 / 华住会（市区全季）",
+    viewDesc: "花溪沐位于长白山支脉山林雪原中，推窗见林海雪坡、户外直接泡雪地真温泉；若偏爱连锁，本溪市区有全季/如家方便高铁与打车。",
+    trafficDesc: "本溪站打车至花溪沐约1小时，或先住市区全季再包车游览水洞与汤沟。",
+    evidences: [{
+      title: "本溪花溪沐温泉酒店攻略",
+      quote: "北纬41°滑雪温泉黄金带，冬季泡雪地温泉体验极佳。",
+      url: "https://www.xiaohongshu.com/search_result/697307f00000000022031f4e?xsec_token=AB4HkwnG2bs_yD5t3BfEcCvR4jQpFafax5HwJsRc_oZI8=&xsec_source="
+    }]
+  },
+
+  // ================= 小众非省会宝藏：丹东 =================
+  {
+    id: "city-dandong", city: "丹东", cat: "city", short: "丹东·小众", timeBadge: "3h54m", overviewOffset: "pin-offset-dr",
+    title: "辽宁·丹东（3h54m 高铁·鸭绿江江景+丹东草莓）",
+    lat: 40.1273, lng: 124.3849,
+    hsrTime: "最快约 3小时54分（G177 北京朝阳 → 丹东站）",
+    localTraffic: "丹东站就在鸭绿江边商圈，步行或打车起步价即可到断桥、安东老街，极省心。",
+    summary: "4小时内就能到的边境小城！冬天在鸭绿江畔看江雾与对岸新义州风光，吃实现“草莓自由”的99红颜大草莓和海鲜黄蚬子。",
+    foodSummary: "99红颜大草莓、炭烤黄蚬子、朝鲜族冷面打糕、安东老街小吃",
+    evidences: [{
+      title: "你们丹东都住什么酒店呀-～（57赞）",
+      quote: "评论区真实住客推荐鸭绿江边如家精选江景房、新安东国境江景房，步行即达断桥和安东老街。",
+      url: "https://www.xiaohongshu.com/explore/6a745495000000002402f7c3?xsec_token=ABldfkrJSfjIQ-rFFgtkhtbpNcXV2XDqEP-9svcovJ9qY=&xsec_source=pc_feed"
+    }]
+  },
+  {
+    id: "hotel-dandong-homeinn", city: "丹东", cat: "hotel", short: "如家精选·鸭绿江",
+    title: "如家精选酒店（丹东鸭绿江断桥景区火车站店）",
+    lat: 40.1195, lng: 124.3920,
+    group: "首旅如家",
+    viewDesc: "位于滨江中路鸭绿江畔，可选鸭绿江江景房直接看鸭绿江冬景与对岸风光，步行几分钟到断桥和安东老街。",
+    trafficDesc: "紧邻丹东高铁站（出站步行或起步价即达），去月亮岛夜市、早市买海鲜草莓极方便。",
+    evidences: [{
+      title: "你们丹东都住什么酒店呀-～",
+      quote: "真实住客评论推荐：如家江景房、离鸭绿江断桥和丹东站都很近。",
+      url: "https://www.xiaohongshu.com/explore/6a745495000000002402f7c3?xsec_token=ABldfkrJSfjIQ-rFFgtkhtbpNcXV2XDqEP-9svcovJ9qY=&xsec_source=pc_feed"
+    }]
+  },
+
+  // ================= 补全干线：长春 =================
+  {
+    id: "city-changchun", city: "长春", cat: "city", short: "长春", timeBadge: "3h36m", overviewOffset: "pin-offset-left",
+    title: "吉林·长春（3h36m 高铁·54路电车雪景+净月潭）",
+    lat: 43.8171, lng: 125.3235,
+    hsrTime: "最快约 3小时36分（G101/G103/G105 北京朝阳 → 长春）",
+    localTraffic: "地铁/轻轨（3号线直达净月潭、1/2号线覆盖市中心）与54路有轨电车极为方便。",
+    summary: "京哈干线核心枢纽！既有54路复古有轨电车穿行雪林、净月潭林海雪原，又有「这有山」室内文旅小镇、红旗街商圈与超高性价比东北菜/朝鲜族美食。",
+    foodSummary: "老昌春饼、雪衣豆沙、锅包肉、延边烧烤、桂林路夜市",
+    evidences: [{
+      title: "#长春净月潭公园净月大街亚朵酒店",
+      quote: "近净月潭国家森林公园与轻轨站，冬季逛林海雪原+Staycation极省心。",
+      url: "https://www.xiaohongshu.com/search_result/6874746c000000001d00ccb9?xsec_token=ABs42DeEMkAkH2lzgHHJya_FatwtBi9GbGKHnbHYrchYA=&xsec_source="
+    }]
+  },
+  {
+    id: "hotel-changchun-jingyue", city: "长春", cat: "hotel", short: "净月潭亚朵",
+    title: "长春净月潭公园净月大街亚朵酒店 / 生态广场亚朵",
+    lat: 43.7920, lng: 125.4320,
+    group: "亚朵集团",
+    viewDesc: "毗邻净月潭国家森林公园与生态广场，部分高楼层视野开阔可望林海雪色与城市天际。",
+    trafficDesc: "轻轨3号线直达净月潭公园与长春站，打车往返红旗街54路电车/这有山约20分钟。",
+    evidences: [{
+      title: "长春净月潭公园净月大街亚朵酒店实测",
+      quote: "小红书住客推荐的净月潭周边亚朵，设施新、交通接驳轻轨方便。",
+      url: "https://www.xiaohongshu.com/search_result/6874746c000000001d00ccb9?xsec_token=ABs42DeEMkAkH2lzgHHJya_FatwtBi9GbGKHnbHYrchYA=&xsec_source="
+    }]
+  },
+  {
+    id: "scenic-changchun-54", city: "长春", cat: "scenic", short: "54路雪景电车",
+    title: "54路有轨电车 & 净月潭国家森林公园",
+    lat: 43.8540, lng: 125.2780,
+    summary: "冬季穿行在白雪树林间的复古有轨电车，加上净月潭蓝冰与林海雪原，出片感十足。",
+    trafficDesc: "市区乘轻轨3号线或54路有轨电车直达。"
+  },
+
+  // ================= 补全干线：呼和浩特 =================
+  {
+    id: "city-hohhot", city: "呼和浩特", cat: "city", short: "呼和浩特", timeBadge: "1h59m", overviewOffset: "pin-offset-ul",
+    title: "内蒙古·呼和浩特（1h59m 高铁·大召寺雪景+烧麦羊汤）",
+    lat: 40.8424, lng: 111.7490,
+    hsrTime: "最快约 1小时59分（G2462 一站直达）",
+    localTraffic: "地铁1/2号线覆盖火车站、大召寺、塞上老街、新华广场商圈。",
+    summary: "2小时直达的草原首府，冬季塞上老街与大召无量寺红墙白雪极具塞北风情，早茶羊肉烧麦、冰煮羊、手把肉实力极强。",
+    foodSummary: "德顺源/老绥元羊肉烧麦、格日勒阿妈奶茶、冰煮羊、羊杂碎",
+    evidences: []
+  },
+  {
+    id: "hotel-hohhot-ji", city: "呼和浩特", cat: "hotel", short: "大召/新华广场全季",
+    title: "全季酒店 / 亚朵酒店（新华广场/大召寺商圈）",
+    lat: 40.8180, lng: 111.6650,
+    group: "华住会（全季）/ 亚朵集团",
+    viewDesc: "大召寺/塞上老街周边高楼层可望古城建筑群与大青山远景，地铁1/2号线交汇处出行极便。",
+    trafficDesc: "地铁1/2号线直达呼和浩特站与呼和浩特东站，步行或起步价打车可达大召寺。",
+    evidences: []
+  },
+
+  // ================= 补全干线：洛阳 =================
+  {
+    id: "city-luoyang", city: "洛阳", cat: "city", short: "洛阳", timeBadge: "2h59m", overviewOffset: "pin-offset-dr",
+    title: "河南·洛阳（2h59m 高铁·龙门石窟/老君山雪景）",
+    lat: 34.6197, lng: 112.4540,
+    hsrTime: "最快约 2小时59分（G375 北京西 → 洛阳龙门）",
+    localTraffic: "地铁1/2号线串联洛阳龙门站、应天门、洛邑古城；去老君山可乘景区直通车（约1.5–2h）。",
+    summary: "3小时直达的中原古都！冬季既有应天门/洛邑古城雪夜汉服灯火，还可顺道登老君山看绝美金顶雪景与云海。",
+    foodSummary: "牛肉汤/羊肉汤、洛阳水席（牡丹燕菜）、小街锅贴、十字街夜市",
+    evidences: []
+  },
+  {
+    id: "hotel-luoyang-atour", city: "洛阳", cat: "hotel", short: "应天门/洛邑亚朵",
+    title: "洛阳应天门/洛邑古城亚朵酒店 & 全季酒店",
+    lat: 34.6750, lng: 112.4580,
+    group: "亚朵集团 / 华住会（全季）",
+    viewDesc: "紧邻应天门、明堂天堂或洛邑古城，部分高楼层城景房可远眺应天门/天堂夜景灯光。",
+    trafficDesc: "地铁1号线应天门站/丽景门站旁，距洛阳龙门高铁站地铁2号线直达约25分钟。",
+    evidences: []
+  },
+
+  // ================= 补全小众备选：锦州 & 盘锦 =================
+  {
+    id: "city-jinzhou", city: "锦州", cat: "city", short: "锦州·小众", timeBadge: "2h00m", overviewOffset: "pin-offset-left",
+    title: "辽宁·锦州（2h00m 高铁·笔架山冰海+锦州烧烤）",
+    lat: 41.1078, lng: 121.1270,
+    hsrTime: "最快约 2小时00分（G158 北京朝阳 → 锦州北）",
+    localTraffic: "市区打车起步价便宜，去笔架山天路/冰海打车约35–40分钟或乘旅游专线。",
+    summary: "2小时直达的辽西宝藏小城！冬季退潮时可看笔架山「天路冰海」奇观，晚上直奔凌河夜市吃正宗锦州小烧烤。",
+    foodSummary: "锦州小烧烤（排骨串、烤鸡爪、烤羊排）、沟帮子熏鸡、凌河夜市",
+    evidences: []
+  },
+  {
+    id: "hotel-jinzhou-atour", city: "锦州", cat: "hotel", short: "锦州东湖亚朵",
+    title: "锦州东湖亚朵酒店",
+    lat: 41.0910, lng: 121.1580,
+    group: "亚朵集团",
+    viewDesc: "毗邻锦州东湖公园与小凌河景观带，高楼层可望东湖冬日冰面与城市开阔视野。",
+    trafficDesc: "距锦州南站/锦州站打车约15–20分钟，周边小吃街与商圈密集。",
+    evidences: []
+  },
+  {
+    id: "city-panjin", city: "盘锦", cat: "city", short: "盘锦·小众", timeBadge: "2h19m", overviewOffset: "pin-offset-dr",
+    title: "辽宁·盘锦（2h19m 高铁·红海滩冰凌奇观+温泉）",
+    lat: 41.1200, lng: 122.0707,
+    hsrTime: "最快约 2小时19分（北京朝阳 → 盘锦/盘锦北）",
+    localTraffic: "市区打车方便，去红海滩国家风景廊道看冰凌可打车或拼车约45分钟。",
+    summary: "2小时出头的辽河口小城！冬天辽河入海口结出壮观的「冰海冰凌」奇观，还可泡盘锦真温泉、吃盘锦河蟹与碱地柿子。",
+    foodSummary: "盘锦河蟹、盘锦大米配河蟹豆腐、辽河口渔家菜、碱地柿子",
+    evidences: []
+  },
+  {
+    id: "hotel-panjin-chain", city: "盘锦", cat: "hotel", short: "盘锦全季/亚朵",
+    title: "盘锦兴隆台全季酒店 / 亚朵酒店",
+    lat: 41.1420, lng: 122.0750,
+    group: "华住会（全季）/ 亚朵集团",
+    viewDesc: "位于盘锦核心城区兴隆台（水游城/辽河公园周边），高楼层城景开阔，冬季暖气充足。",
+    trafficDesc: "距盘锦高铁站打车约15分钟，市区美食商圈步行或起步价可达。",
+    evidences: []
+  },
+
+  // ================= 松原（吉林串联） =================
+  {
+    id: "city-songyuan", city: "松原", cat: "city", short: "松原·串联", timeBadge: "吉2.5h", overviewOffset: "pin-offset-left",
+    title: "吉林·松原（查干湖冬捕 · 长春1.2h / 吉林2.5h串联）",
+    lat: 45.1418, lng: 124.8251,
+    hsrTime: "北京经长春中转约 5.5–7h；长春→松原城际仅 1h07m–1.5h；吉林→松原需经长春换乘约 2.5h（少数跨线直达约 2h15m）",
+    localTraffic: "冬捕季（1月上旬–2月末）市区「江南五色广场 ⇋ 查干湖捺钵广场」开通免费直通车（日发10–20班）；非冬捕季市区打车/拼车去查干湖约50–60分钟。",
+    summary: "与吉林市、延吉串联的冰雪王牌！虽北京直达超4.5h，但从长春出发仅1小时出头、从吉林中转约2.5小时。冬捕季有五色广场免费直通车往返查干湖，市区松原站周边有亚朵与全季4.0。",
+    foodSummary: "查干湖胖头鱼全鱼宴、铁锅炖鱼、郭尔罗斯手把羊肉、东北粘豆包",
+    evidences: []
+  },
+  {
+    id: "hotel-songyuan-atour", city: "松原", cat: "hotel", short: "松原站亚朵",
+    title: "松原站锦江大街亚朵酒店",
+    lat: 45.1125, lng: 124.8190,
+    group: "亚朵集团",
+    viewDesc: "位于宁江区锦江大街核心地段，毗邻松原站与马头琴公园，全屋暖气充足、带洗衣房与亚朵属地摄影风格。",
+    trafficDesc: "距松原站车程约5分钟，打车前往江南五色广场乘查干湖免费直通车约10分钟，周边餐饮商圈集中。",
+    evidences: []
+  },
+  {
+    id: "hotel-songyuan-ji", city: "松原", cat: "hotel", short: "全季·松原站",
+    title: "全季酒店（松原火车站店）",
+    lat: 45.1060, lng: 124.8050,
+    group: "华住会（全季4.0）",
+    viewDesc: "全季4.0全新版本，位于宁江区康宁街1866号（郭尔罗斯大路旁），房型整洁暖和、性价比高。",
+    trafficDesc: "紧邻松原火车站与客运站，提供接送站服务；打车赴五色广场直通车乘车点约10分钟。",
+    evidences: []
+  },
+  {
+    id: "scenic-songyuan-chagan", city: "松原", cat: "scenic", short: "查干湖冬捕",
+    title: "查干湖冬捕景区（捺钵广场主会场）",
+    lat: 45.2880, lng: 124.2280,
+    summary: "国家级非遗「冰湖腾鱼」奇观！2025–2026雪季第24届冬捕节1月8日开网至2月末，可看祭湖醒网、马拉绞盘拉网与万斤胖头鱼出冰面。",
+    trafficDesc: "冬捕季从市区江南五色广场乘免费直通车直达捺钵广场；也可乘铁路至查干湖站后打车接驳。"
+  },
+  {
+    id: "scenic-songyuan-wuse", city: "松原", cat: "scenic", short: "五色广场直通车",
+    title: "江南五色广场（直通车起点 & 欧亚商圈）",
+    lat: 45.1210, lng: 124.8120,
+    summary: "松原市冬季旅游核心集散枢纽，紧邻欧亚购物中心与松花江畔，冬捕季免费旅游直通车由此往返查干湖。",
+    trafficDesc: "从松原站亚朵/全季打车起步价即达，市区公交在冬捕开幕周常设免费周。"
+  },
+  {
+    id: "food-songyuan-fish", city: "松原", cat: "food", short: "查干湖全鱼宴",
+    title: "查干湖全鱼宴 & 郭尔罗斯蒙餐",
+    lat: 45.1180, lng: 124.8160,
+    summary: "冰下现捕胖头鱼做成的酱焖鱼、铁锅炖鱼、鱼头泡饼，搭配蒙古族手把羊肉与咸奶茶极驱寒。",
+    trafficDesc: "湖区捺钵广场周边及松原市区宁江区欧亚商圈密集分布。"
+  },
+
+  // ================= 延吉（吉林串联） =================
+  {
+    id: "city-yanji", city: "延吉", cat: "city", short: "延吉·串联", timeBadge: "吉1.5h", overviewOffset: "pin-offset-ur",
+    title: "吉林·延吉（吉林1.5h直达 · 朝鲜族美食与雪景）",
+    lat: 42.8913, lng: 129.5089,
+    hsrTime: "吉林→延吉西仅 1h29m–1h50m（长珲城际密集发车）；长白山→延吉西约 1.5h；北京朝阳→延吉西直达最快 6h16m（也可延吉朝阳川机场直飞北京 2h20m）",
+    localTraffic: "延吉市区不大，打车起步价即可串联延大网红墙、水上市场、西市场、民俗园；延吉西站打车到延大商圈约15–20分钟。",
+    summary: "东北冬季美食与出片密度最高的小城！从吉林市看雾凇后乘高铁1.5h即可无缝顺路抵达，建议直接住延边大学网红墙周边亚朵/全季/桔子，下楼开启逛吃模式。",
+    foodSummary: "水上市场打糕米肠、顺姬/服务大楼冷面、延边炭火烤肉、全州石锅拌饭、咖啡馆",
+    evidences: []
+  },
+  {
+    id: "hotel-yanji-atour", city: "延吉", cat: "hotel", short: "延大网红墙亚朵",
+    title: "延吉延边大学网红墙亚朵酒店",
+    lat: 42.9045, lng: 129.4885,
+    group: "亚朵集团（3.5版本）",
+    viewDesc: "步行5–10分钟直达延大网红墙与延边大学正门，设施新、隔音好且有深夜粥道，逛吃累了随时回房休息。",
+    trafficDesc: "距延吉西站打车约18分钟，门前打车去水上市场早市、民俗园均约10分钟内。",
+    evidences: []
+  },
+  {
+    id: "hotel-yanji-ji", city: "延吉", cat: "hotel", short: "全季/桔子·延大",
+    title: "全季酒店 / 桔子酒店（延吉延边大学网红墙店）",
+    lat: 42.9065, lng: 129.4835,
+    group: "华住会（全季 / 桔子）",
+    viewDesc: "地处延大核心商圈，下楼即双语招牌街区与烤肉咖啡店，步行可达布尔哈通河滨河夜景带。",
+    trafficDesc: "延吉西站打车约15–20分钟，去西市场、水上市场打车均10元左右。",
+    evidences: []
+  },
+  {
+    id: "scenic-yanji-wall", city: "延吉", cat: "scenic", short: "延大网红墙",
+    title: "延边大学网红墙（双语弹幕墙）",
+    lat: 42.9051, lng: 129.4857,
+    summary: "延边大学正门对面商业楼满墙朝汉双语霓虹招牌，冬季下午4–5点亮灯后的蓝调时刻极具异域街头感。",
+    trafficDesc: "住延大周边连锁步行3–10分钟即达。"
+  },
+  {
+    id: "scenic-yanji-folk", city: "延吉", cat: "scenic", short: "朝鲜族民俗园",
+    title: "中国朝鲜族民俗园 & 帽儿山雪景",
+    lat: 42.8630, lng: 129.4810,
+    summary: "40栋青瓦白墙传统庭院，雪后换朝鲜族服饰旅拍非常出片；旁边的帽儿山可登高俯瞰雪城全景。",
+    trafficDesc: "延大商圈打车约15分钟即达，两处紧邻可顺路串联。"
+  },
+  {
+    id: "food-yanji-market", city: "延吉", cat: "food", short: "水上市场/西市场",
+    title: "水上市场早市 & 延吉西市场美食",
+    lat: 42.9227, lng: 129.5020,
+    summary: "水上市场（6:00–8:30）吃现打打糕、米肠、牛肉汤饭；西市场一站买齐辣白菜、明太鱼干并直接邮寄。",
+    trafficDesc: "延大商圈打车至水上市场/西市场约8–12分钟。"
+  },
+
+  // ================= 超时参考 =================
+  {
+    id: "timeout-arxan", city: "TIMEOUT", cat: "timeout", short: "阿尔山", timeBadge: "10h+",
+    title: "内蒙古·阿尔山（铁路接驳 10h+ · 严重超时）",
+    lat: 47.1770, lng: 119.9430,
+    hsrTime: "无直达高铁，需高铁至乌兰浩特/白城再转普速/大巴，总耗时 10小时以上。",
+    reason: "严重超出高铁时长限制。若未来考虑阿尔山，建议改乘季节性直飞航班（约2h10m），不建议冬季纯铁路往返。"
+  }
+];
+
+const CITY_VIEWS = {
+  ALL: { center: [41.2, 119.8], zoom: 5 },
+  "大同": { center: [40.09, 113.25], zoom: 12 },
+  "沈阳": { center: [41.797, 123.43], zoom: 13 },
+  "青岛": { center: [36.068, 120.36], zoom: 13 },
+  "吉林市": { center: [43.82, 126.57], zoom: 12 },
+  "大连": { center: [38.89, 121.58], zoom: 12 },
+  "烟台": { center: [37.53, 121.34], zoom: 12 },
+  "威海": { center: [37.525, 122.08], zoom: 12 },
+  "长白山": { center: [42.22, 128.10], zoom: 10 },
+  "哈尔滨": { center: [45.775, 126.59], zoom: 13 },
+  "忻州": { center: [38.405, 112.735], zoom: 13 },
+  "平遥": { center: [37.195, 112.18], zoom: 13 },
+  "本溪": { center: [41.27, 123.95], zoom: 10 },
+  "丹东": { center: [40.123, 124.388], zoom: 13 },
+  "长春": { center: [43.82, 125.35], zoom: 12 },
+  "呼和浩特": { center: [40.825, 111.68], zoom: 12 },
+  "洛阳": { center: [34.66, 112.46], zoom: 12 },
+  "锦州": { center: [41.10, 121.14], zoom: 12 },
+  "盘锦": { center: [41.13, 122.07], zoom: 12 },
+  "松原": { center: [45.18, 124.55], zoom: 10 },
+  "延吉": { center: [42.895, 129.485], zoom: 12 },
+  TIMEOUT: { center: [47.177, 119.943], zoom: 6 }
+};
+
+const map = L.map("map", { zoomControl: false }).setView(CITY_VIEWS.ALL.center, CITY_VIEWS.ALL.zoom);
+L.control.zoom({ position: "bottomright" }).addTo(map);
+
+L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {
+  subdomains: ["1", "2", "3", "4"],
+  maxZoom: 18,
+  attribution: "© 高德地图"
+}).addTo(map);
+
+// Real High-Speed Rail Corridor Topologies
+const HSR_LINES = [
+  {
+    id: "jingha", name: "京哈—沈白—长白山干线", color: "#2563eb",
+    cities: ["沈阳", "长春", "松原", "吉林市", "延吉", "长白山", "哈尔滨"],
+    segments: [
+      [[39.9042,116.4074],[40.951,117.963],[41.573,120.451],[42.021,121.670],[41.808,123.431],[43.817,125.323],[45.768,126.625]],
+      [[43.817,125.323],[43.848,126.550]],
+      [[41.808,123.431],[41.880,123.960],[41.730,125.940],[42.425,128.148]]
+    ],
+    dashedSegments: [
+      [[43.848,126.550],[42.891,129.509]],
+      [[43.817,125.323],[45.142,124.825]]
+    ]
+  },
+  {
+    id: "liaoxi", name: "京哈秦沈—辽西沿海—大连线", color: "#0284c7",
+    cities: ["锦州", "盘锦", "大连", "沈阳"],
+    segments: [
+      [[39.9042,116.4074],[39.630,118.180],[39.935,119.600],[41.108,121.127],[41.120,122.071],[40.667,122.235],[38.914,121.615]],
+      [[41.120,122.071],[41.808,123.431]]
+    ]
+  },
+  {
+    id: "shendan", name: "沈丹高铁支线", color: "#0d9488",
+    cities: ["沈阳", "本溪", "丹东"],
+    segments: [
+      [[41.808,123.431],[41.294,123.766],[40.127,124.385]]
+    ]
+  },
+  {
+    id: "jingzhang", name: "京张—张呼—大西干线", color: "#e11d48",
+    cities: ["呼和浩特", "大同", "忻州", "平遥"],
+    segments: [
+      [[39.9042,116.4074],[40.767,114.886],[41.033,113.114],[40.842,111.749]],
+      [[40.767,114.886],[40.077,113.300],[38.417,112.734],[37.870,112.549],[37.189,112.176]]
+    ]
+  },
+  {
+    id: "jinghu", name: "京沪—胶济—青荣干线", color: "#0ea5e9",
+    cities: ["青岛", "烟台", "威海"],
+    segments: [
+      [[39.9042,116.4074],[39.085,117.201],[37.434,116.357],[36.651,117.120],[36.813,118.055],[36.707,119.162],[36.071,120.383]],
+      [[36.707,119.162],[37.464,121.448],[37.513,122.120]]
+    ]
+  },
+  {
+    id: "jingguang", name: "京广—徐兰干线", color: "#7c3aed",
+    cities: ["洛阳"],
+    segments: [
+      [[39.9042,116.4074],[38.874,115.464],[38.042,114.515],[36.625,114.539],[34.747,113.625],[34.620,112.454]]
+    ]
+  }
+];
+
+const lineLayer = L.layerGroup().addTo(map);
+const leaderLayer = L.layerGroup().addTo(map);
+const markerLayer = L.layerGroup().addTo(map);
+
+// Beijing Origin Pin
+const beijingIcon = L.divIcon({
+  className: "",
+  iconSize: null,
+  html: `<div class="anchor-dot pin-beijing" title="北京出发">${ICONS.train}</div>`
+});
+L.marker([BEIJING.lat, BEIJING.lng], { icon: beijingIcon, interactive: false, zIndexOffset: 500 }).addTo(map);
+
+let state = { city: "ALL", cat: "ALL", scenery: "ALL", hsrLine: "ALL", q: "", selectedId: null };
+
+function getCityLines(city) {
+  return HSR_LINES.filter(l => l.cities.includes(city));
+}
+
+function drawRailLines() {
+  lineLayer.clearLayers();
+  HSR_LINES.forEach(line => {
+    const isActive = state.hsrLine === "ALL" || state.hsrLine === line.id;
+    const weight = state.hsrLine === line.id ? 4.5 : (isActive ? 2.6 : 1.5);
+    const opacity = state.hsrLine === line.id ? 0.92 : (isActive ? 0.62 : 0.16);
+
+    line.segments.forEach(coords => {
+      const poly = L.polyline(coords, { color: line.color, weight, opacity, smoothFactor: 1.5 }).addTo(lineLayer);
+      poly.bindTooltip(`🚄 ${line.name}（沿途：${line.cities.join(" → ")}）`, { sticky: true });
+      poly.on("click", () => {
+        const nextLine = state.hsrLine === line.id ? "ALL" : line.id;
+        selectHsrLine(nextLine);
+      });
+    });
+
+    (line.dashedSegments || []).forEach(coords => {
+      L.polyline(coords, { color: "#64748b", weight: 1.8, opacity: isActive ? 0.55 : 0.15, dashArray: "5, 6" }).addTo(lineLayer);
+    });
+  });
+}
+
+function selectHsrLine(lineId) {
+  state.hsrLine = lineId;
+  const sel = document.getElementById("hsrSelect");
+  if (sel) sel.value = lineId;
+  render();
+}
+
+function getMeta(cat) {
+  switch (cat) {
+    case "city": return { label: "高铁城市", tag: "tag-city", pin: "pin-city", hero: "hero-city", icon: ICONS.train };
+    case "hotel": return { label: "连锁看景酒店", tag: "tag-hotel", pin: "pin-hotel", hero: "hero-hotel", icon: ICONS.hotel };
+    case "scenic": return { label: "冬季美景", tag: "tag-scenic", pin: "pin-scenic", hero: "hero-scenic", icon: ICONS.scenic };
+    case "food": return { label: "城市美食", tag: "tag-food", pin: "pin-food", hero: "hero-food", icon: ICONS.food };
+    case "timeout": return { label: "超时预警", tag: "tag-timeout", pin: "pin-timeout", hero: "hero-timeout", icon: ICONS.warn };
+    default: return { label: "点位", tag: "tag-city", pin: "pin-city", hero: "hero-city", icon: ICONS.train };
+  }
+}
+
+function getFilteredList() {
+  return POINTS.filter(p => {
+    if (state.city !== "ALL" && p.city !== state.city) return false;
+    if (state.cat !== "ALL" && p.cat !== state.cat) return false;
+    if (state.scenery !== "ALL") {
+      if (CITY_SCENERY[p.city] !== state.scenery) return false;
+    }
+    if (state.hsrLine !== "ALL") {
+      const line = HSR_LINES.find(l => l.id === state.hsrLine);
+      if (line && !line.cities.includes(p.city)) return false;
+    }
+    if (state.q) {
+      const hay = `${p.city} ${p.title} ${p.group || ""} ${p.summary || ""} ${p.viewDesc || ""} ${p.foodSummary || ""}`.toLowerCase();
+      if (!hay.includes(state.q.toLowerCase())) return false;
+    }
+    return true;
+  });
+}
+
+function getActiveCity() {
+  if (state.city !== "ALL" && state.city !== "TIMEOUT") return state.city;
+  if (state.selectedId) {
+    const sel = POINTS.find(x => x.id === state.selectedId);
+    if (sel && sel.city && sel.city !== "TIMEOUT") return sel.city;
+  }
+  return null;
+}
+
+function getMapMarkers(filtered) {
+  const activeCity = getActiveCity();
+  if (!activeCity) {
+    return filtered.filter(p => p.cat === "city" || p.cat === "timeout");
+  }
+  return filtered.filter(p => p.cat === "city" || p.cat === "timeout" || p.city === activeCity);
+}
+
+function rectsOverlap(a, b, pad = 4) {
+  return !(a.x + a.w + pad <= b.x || b.x + b.w + pad <= a.x || a.y + a.h + pad <= b.y || b.y + b.h + pad <= a.y);
+}
+
+function render() {
+  drawRailLines();
+  const list = getFilteredList();
+  const mapPoints = getMapMarkers(list);
+
+  // Sidebar list: never clutter with standalone hotel cards (hotels live inside each city's detail drawer!)
+  // When in ALL overview, only show cities & timeout references; when a city is selected, show city + scenic + food.
+  const sidebarList = list.filter(p => {
+    if (p.cat === "hotel") return false;
+    if (state.city === "ALL" && !state.q) return p.cat === "city" || p.cat === "timeout";
+    return true;
+  });
+
+  document.getElementById("statsText").textContent =
+    state.city === "ALL" && !state.q
+      ? `共 ${sidebarList.length} 个高铁城市（点开看酒店与详细攻略）`
+      : `当前城市共 ${sidebarList.length} 个点位`;
+
+  markerLayer.clearLayers();
+  leaderLayer.clearLayers();
+  const isOverviewMode = map.getZoom() <= 8;
+
+  if (isOverviewMode) {
+    // Screen-space collision avoidance: anchor dot at true coord + non-overlapping floating label with leader line
+    const mapSize = map.getSize();
+    const occupied = [
+      { x: 0, y: 0, w: 365, h: mapSize.y }, // Left panel
+      { x: 365, y: 0, w: mapSize.x - 365, h: 68 }, // Top bar
+      { x: mapSize.x - 560, y: mapSize.y - 68, w: 560, h: 68 } // Bottom legend
+    ];
+
+    // Add Beijing dot + all city dots to occupied first so labels never cover dots
+    const bjPt = map.latLngToContainerPoint([BEIJING.lat, BEIJING.lng]);
+    occupied.push({ x: bjPt.x - 14, y: bjPt.y - 14, w: 28, h: 28 });
+
+    const dotCoords = mapPoints.map(p => {
+      const pt = map.latLngToContainerPoint([p.lat, p.lng]);
+      occupied.push({ x: pt.x - 16, y: pt.y - 16, w: 32, h: 32 });
+      return { p, pt };
+    });
+
+    // Place Beijing label first
+    const bjLabel = L.divIcon({
+      className: "", iconSize: null,
+      html: `<div class="float-label pin-beijing" style="transform:translate(-50%, 15px);">北京出发</div>`
+    });
+    L.marker([BEIJING.lat, BEIJING.lng], { icon: bjLabel, interactive: false, zIndexOffset: 490 }).addTo(markerLayer);
+    occupied.push({ x: bjPt.x - 36, y: bjPt.y + 14, w: 72, h: 26 });
+
+    // Local-only tight offsets (18px - 32px): never drift far from real city coord!
+    const radii = [18, 30];
+    const angles = [0, 90, -90, 180, 45, -45, 135, -135];
+
+    function measureLabelWidth(str) {
+      let w = 20;
+      for (const ch of str) {
+        w += /[\u4e00-\u9fa5]/.test(ch) ? 11.5 : 6.6;
+      }
+      return Math.ceil(w);
+    }
+
+    dotCoords.forEach(({ p, pt }) => {
+      const m = getMeta(p.cat);
+      const scKey = p.cat === "city" ? CITY_SCENERY[p.city] : null;
+      const sc = scKey ? SCENERY_META[scKey] : null;
+      const pinCls = scKey ? `pin-city-${scKey}` : m.pin;
+      const pinIcon = sc ? sc.svg : m.icon;
+      const selCls = state.selectedId === p.id ? "is-selected" : "";
+
+      const cleanName = p.short.replace("·小众", "");
+      const labelText = p.timeBadge ? `${cleanName} ${p.timeBadge}` : cleanName;
+
+      // 1. Anchor Dot at exact geographic coordinate (always has hover tooltip)
+      const dotIcon = L.divIcon({
+        className: "", iconSize: null,
+        html: `<div class="anchor-dot ${pinCls} ${selCls}">${pinIcon}</div>`
+      });
+      const dotMarker = L.marker([p.lat, p.lng], { icon: dotIcon, zIndexOffset: 240 }).addTo(markerLayer);
+      dotMarker.bindTooltip(`${p.short}${p.timeBadge ? " · " + p.timeBadge : ""}`, { direction: "top", offset: [0, -10] });
+      dotMarker.on("click", () => selectPoint(p.id, true));
+
+      // 2. Try to place compact label tightly next to the dot without ANY overlap
+      const estW = measureLabelWidth(labelText);
+      const estH = 24;
+
+      let chosen = null;
+      for (const r of radii) {
+        for (const deg of angles) {
+          const rad = (deg * Math.PI) / 180;
+          const cx = pt.x + Math.cos(rad) * (r + estW * 0.48);
+          const cy = pt.y + Math.sin(rad) * (r + estH * 0.52);
+          const rect = { x: cx - estW / 2, y: cy - estH / 2, w: estW, h: estH };
+
+          if (rect.x < 368 || rect.x + rect.w > mapSize.x - 12 || rect.y < 72 || rect.y + rect.h > mapSize.y - 58) continue;
+          if (!occupied.some(occ => rectsOverlap(rect, occ, 4))) {
+            chosen = { rect, cx, cy };
+            break;
+          }
+        }
+        if (chosen) break;
+      }
+
+      // If no tight non-overlapping spot exists, omit the floating label cleanly (dot + tooltip stays!)
+      if (!chosen) return;
+      occupied.push(chosen.rect);
+
+      const labelLatLng = map.containerPointToLatLng([chosen.cx, chosen.cy]);
+      const lblIcon = L.divIcon({
+        className: "", iconSize: null,
+        html: `<div class="float-label ${pinCls} ${selCls}" style="transform:translate(-50%,-50%);">${labelText}</div>`
+      });
+      const lblMarker = L.marker(labelLatLng, { icon: lblIcon, zIndexOffset: 250 }).addTo(markerLayer);
+      lblMarker.on("click", () => selectPoint(p.id, true));
+    });
+  } else {
+    // Zoomed-in city detail view: standard crisp pins
+    mapPoints.forEach(p => {
+      const m = getMeta(p.cat);
+      const scKey = p.cat === "city" ? CITY_SCENERY[p.city] : null;
+      const sc = scKey ? SCENERY_META[scKey] : null;
+      const pinCls = scKey ? `pin-city-${scKey}` : m.pin;
+      const pinIcon = sc ? sc.svg : m.icon;
+      const selCls = state.selectedId === p.id ? "is-selected" : "";
+      const timeHtml = p.timeBadge ? `<span class="pin-time">${p.timeBadge}</span>` : "";
+      const icon = L.divIcon({
+        className: "", iconSize: null,
+        html: `<div class="pin-wrap ${pinCls} ${selCls}"><span class="pin-ico">${pinIcon}</span><span>${p.short}</span>${timeHtml}</div>`
+      });
+      const marker = L.marker([p.lat, p.lng], {
+        icon,
+        zIndexOffset: p.cat === "hotel" ? 300 : (p.cat === "city" ? 200 : 100)
+      }).addTo(markerLayer);
+      marker.on("click", () => selectPoint(p.id, true));
+    });
+  }
+
+  // Render sidebar cards
+  const container = document.getElementById("cardsContainer");
+  if (sidebarList.length === 0) {
+    container.innerHTML = `<div style="padding:28px 16px;text-align:center;color:#64748b;font-size:12.5px;">没有匹配的点位，试试清空搜索词或切换筛选。</div>`;
+    return;
+  }
+
+  container.innerHTML = sidebarList.map(p => {
+    const m = getMeta(p.cat);
+    const isSel = state.selectedId === p.id ? "selected" : "";
+    const desc = p.hsrTime || p.viewDesc || p.summary || p.reason || "";
+    const evCount = (p.evidences || []).length;
+    const scKey = CITY_SCENERY[p.city];
+    const sc = scKey ? SCENERY_META[scKey] : null;
+    const scBadge = sc ? `<span class="scenery-badge ${sc.cls}">${sc.svg} ${sc.name}</span>` : "";
+    const hotelCount = p.cat === "city" ? POINTS.filter(x => x.city === p.city && x.cat === "hotel").length : 0;
+    const lines = p.cat === "city" ? getCityLines(p.city) : [];
+    const lineTag = lines.length > 0 ? `<span style="color:#1d4ed8;font-weight:600;">🚄 ${lines[0].name.split("—")[0]}</span>` : "";
+    return `
+      <div class="point-card type-${p.cat} ${isSel}" data-id="${p.id}">
+        <div class="card-head">
+          <div class="card-title">${p.title}</div>
+          <span class="tag ${m.tag}">${m.label}</span>
+        </div>
+        <div class="card-desc">${desc.slice(0, 68)}${desc.length > 68 ? "…" : ""}</div>
+        <div class="card-foot">
+          ${scBadge}
+          ${lineTag}
+          ${hotelCount > 0 ? `<span style="color:#059669;font-weight:700;">🏨 ${hotelCount}家连锁景观酒店</span>` : ""}
+          ${p.group ? `<span>🏷️ ${p.group}</span>` : ""}
+          ${evCount > 0 ? `<span class="xhs-pill">📕 ${evCount}条小红书实测</span>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.querySelectorAll(".point-card").forEach(el => {
+    el.addEventListener("click", () => selectPoint(el.dataset.id, true));
+  });
+}
+
+function selectPoint(id, panMap = false) {
+  const p = POINTS.find(x => x.id === id);
+  if (!p) return;
+  state.selectedId = id;
+  // Inject scenery SVG logos into filter pills
+document.querySelectorAll("#sceneryPills .scenery-pill").forEach(btn => {
+  const sc = SCENERY_META[btn.dataset.scenery];
+  if (sc) btn.innerHTML = `${sc.svg}<span>${btn.textContent}</span>`;
+});
+
+render();
+
+  if (panMap) {
+    const targetZoom = (p.cat === "city" || p.cat === "timeout") ? Math.max(map.getZoom(), 10) : Math.max(map.getZoom(), 14);
+    map.flyTo([p.lat, p.lng], targetZoom, { duration: 0.65 });
+  }
+
+  const m = getMeta(p.cat);
+  const hero = document.getElementById("drawerHero");
+  hero.className = `drawer-hero ${m.hero}`;
+  document.getElementById("drawerKicker").textContent = p.group ? `${m.label} · ${p.group}` : m.label;
+  document.getElementById("drawerTitle").textContent = p.title;
+  document.getElementById("drawerCoords").textContent = `📍 ${p.city === "TIMEOUT" ? "超时参考" : p.city} · ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`;
+
+  let html = "";
+  const scKey = CITY_SCENERY[p.city];
+  const sc = scKey ? SCENERY_META[scKey] : null;
+
+  if (p.cat === "city") {
+    const hotels = POINTS.filter(h => h.city === p.city && h.cat === "hotel");
+    const lines = getCityLines(p.city);
+    const lineBadgesHtml = lines.map(l => `
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid ${l.color};border-radius:10px;padding:8px 11px;margin-bottom:10px;font-size:12px;">
+        <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">🚄 所属干线：${l.name}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+          <span style="color:#64748b;">沿途顺路：</span>
+          ${l.cities.map(c => `<button class="mini-btn" style="${c === p.city ? 'background:#1e3a8a;color:#fff;border-color:#1e3a8a;' : ''}" onclick="jumpCity('${c}')">${c}</button>`).join(" → ")}
+        </div>
+      </div>
+    `).join("");
+
+    const hotelsHtml = hotels.map(h => `
+      <div class="hotel-mini-card">
+        <div class="hotel-mini-head">
+          <div class="hotel-mini-name">🏨 ${h.title}</div>
+          <span class="hotel-mini-group">${h.group}</span>
+        </div>
+        <div class="hotel-mini-view"><strong>🪟 能看什么风景：</strong>${h.viewDesc}</div>
+        <div class="hotel-mini-traffic"><strong>🚇 接驳交通：</strong>${h.trafficDesc}</div>
+        <div class="hotel-mini-actions">
+          <button class="mini-btn" onclick="selectPoint('${h.id}', true)">📍 地图定位该酒店</button>
+          ${(h.evidences || []).map(ev => `<a class="mini-btn xhs" href="${ev.url}" target="_blank" rel="noopener noreferrer">📕 ${ev.title.slice(0, 14)}… ↗</a>`).join("")}
+        </div>
+      </div>
+    `).join("");
+
+    const guide = CITY_GUIDES[p.city];
+    const guideHtml = guide ? `
+      <div class="block">
+        <div class="block-label">🗺️ 冬季深度玩法与可去之处（除了酒店看景还能玩什么）</div>
+        <div class="guide-box">
+          <div class="guide-subhead">📍 必去景点与街区</div>
+          <ul class="guide-list">${guide.places.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+        <div class="guide-box">
+          <div class="guide-subhead">🎯 冬季特色体验与可做的事</div>
+          <ul class="guide-list">${guide.activities.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+        <div class="guide-tip"><strong>💡 行程节奏与贴士：</strong>${guide.tip}</div>
+      </div>
+    ` : "";
+
+    const photos = CITY_PHOTOS[p.city] || [];
+    const photosHtml = photos.length > 0 ? `
+      <div class="block">
+        <div class="block-label">📸 酒店观景与冬季实拍参考（点击放大）</div>
+        <div class="photo-grid">
+          ${photos.map(ph => `
+            <div class="photo-card" onclick="openLightbox('${ph.src}', '${ph.cap}')">
+              <img src="${ph.src}" alt="${ph.cap}" loading="lazy" />
+              <div class="photo-cap">${ph.cap}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : "";
+
+    html += `
+      <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        ${sc ? `<span class="scenery-badge ${sc.cls}" style="font-size:12px;padding:4px 10px;">${sc.svg} 景色类别：${sc.name}</span>` : ""}
+      </div>
+      ${photosHtml}
+      ${lineBadgesHtml}
+      <div class="metric-grid">
+        <div class="metric-box"><div class="metric-k">🚄 北京出发高铁</div><div class="metric-v">${p.hsrTime}</div></div>
+        <div class="metric-box"><div class="metric-k">🚇 当地交通</div><div class="metric-v">${p.localTraffic}</div></div>
+      </div>
+      <div class="block"><div class="block-label">✨ 综合推荐理由</div><div class="block-card accent">${p.summary}</div></div>
+      <div class="block">
+        <div class="block-label">🏨 候选连锁酒店与推窗风景（共 ${hotels.length} 家）</div>
+        ${hotelsHtml || `<div class="block-card">暂无收录连锁酒店</div>`}
+      </div>
+      ${guideHtml}
+      <div class="block"><div class="block-label">🍜 城市代表美食</div><div class="block-card">${p.foodSummary}</div></div>
+      <button class="cta-btn" onclick="jumpCity('${p.city}')">放大地图查看「${p.city}」所有酒店/景点/美食标点 →</button>
+    `;
+  } else if (p.cat === "hotel") {
+    html += `
+      <div class="block"><div class="block-label">🪟 房间景观与选房建议</div><div class="block-card accent">${p.viewDesc}</div></div>
+      <div class="block"><div class="block-label">🚇 高铁站与景点接驳</div><div class="block-card">${p.trafficDesc}</div></div>
+    `;
+  } else if (p.cat === "timeout") {
+    html += `
+      <div class="block"><div class="block-label">🚄 实际高铁耗时</div><div class="block-card">${p.hsrTime}</div></div>
+      <div class="block"><div class="block-label">⚠️ 不建议直选原因与替代方案</div><div class="block-card warn">${p.reason}</div></div>
+    `;
+  } else {
+    html += `<div class="block"><div class="block-label">📌 点位亮点</div><div class="block-card">${p.summary}</div></div>`;
+    if (p.trafficDesc) {
+      html += `<div class="block"><div class="block-label">🚇 交通方式</div><div class="block-card">${p.trafficDesc}</div></div>`;
+    }
+  }
+
+  if (p.evidences && p.evidences.length > 0) {
+    html += `
+      <div class="block" style="margin-top:18px;">
+        <div class="block-label">📕 小红书真实用户帖子（含 xsec_token 可直接打开）</div>
+        ${p.evidences.map(ev => `
+          <a class="xhs-card" href="${ev.url}" target="_blank" rel="noopener noreferrer">
+            <div class="xhs-title">${ev.title}</div>
+            <div class="xhs-quote">${ev.quote}</div>
+            <div class="xhs-cta">点击打开小红书原帖 ↗</div>
+          </a>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  document.getElementById("drawerBody").innerHTML = html;
+  document.getElementById("detailDrawer").classList.add("open");
+}
+
+window.openLightbox = function(src, cap) {
+  document.getElementById("lightboxImg").src = src;
+  document.getElementById("lightboxCap").textContent = cap;
+  document.getElementById("lightbox").classList.add("open");
+};
+
+window.jumpCity = function(city) {
+  state.city = city;
+  state.cat = "ALL";
+  document.querySelectorAll("#cityRail .city-tab").forEach(btn => btn.classList.toggle("active", btn.dataset.city === city));
+  const v = CITY_VIEWS[city] || CITY_VIEWS.ALL;
+  map.flyTo(v.center, v.zoom, { duration: 0.75 });
+  render();
+};
+
+document.getElementById("cityRail").addEventListener("click", e => {
+  const btn = e.target.closest(".city-tab");
+  if (!btn) return;
+  window.jumpCity(btn.dataset.city);
+});
+
+document.getElementById("scenerySelect").addEventListener("change", e => {
+  state.scenery = e.target.value;
+  render();
+});
+
+document.getElementById("hsrSelect").addEventListener("change", e => {
+  selectHsrLine(e.target.value);
+});
+
+const searchInput = document.getElementById("searchInput");
+const searchClear = document.getElementById("searchClear");
+searchInput.addEventListener("input", () => {
+  state.q = searchInput.value.trim();
+  searchClear.style.display = state.q ? "block" : "none";
+  render();
+});
+searchClear.addEventListener("click", () => {
+  searchInput.value = "";
+  state.q = "";
+  searchClear.style.display = "none";
+  render();
+});
+
+document.getElementById("closeDrawerBtn").addEventListener("click", () => {
+  document.getElementById("detailDrawer").classList.remove("open");
+  state.selectedId = null;
+  render();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  state.scenery = "ALL";
+  state.hsrLine = "ALL";
+  state.selectedId = null;
+  document.getElementById("scenerySelect").value = "ALL";
+  document.getElementById("hsrSelect").value = "ALL";
+  window.jumpCity("ALL");
+  document.getElementById("detailDrawer").classList.remove("open");
+});
+
+map.on("zoomend moveend", () => render());
+
+// Inject scenery SVG logos into filter pills
+document.querySelectorAll("#sceneryPills .scenery-pill").forEach(btn => {
+  const sc = SCENERY_META[btn.dataset.scenery];
+  if (sc) btn.innerHTML = `${sc.svg}<span>${btn.textContent}</span>`;
+});
+
+render();
+</script>
+</body>
+</html>

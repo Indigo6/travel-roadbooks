@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旅行路书合集 · Travel Roadbooks</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #182026;
+      --muted: #5c6b77;
+      --border: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.14);
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 48px 20px 64px;
+      flex: 1;
+    }
+
+    header {
+      margin-bottom: 36px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 680px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+    }
+
+    .cover {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+      background: var(--border);
+    }
+
+    .card-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      line-height: 1.35;
+    }
+
+    .card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      flex: 1;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .btn-secondary:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <span class="eyebrow">Travel Roadbooks</span>
+      <h1>旅行路书合集</h1>
+      <p class="subtitle">收录川西、云南与北京高铁周边冬季三套交互式选点与行程路书，统一托管于 GitHub Pages，点击下方卡片即可进入对应专题。</p>
+    </header>
+
+    <section class="grid" aria-label="路书列表">
+      <article class="card">
+        <img class="cover" src="./chuanxi/images/dagu_autumn1.webp" alt="川西秋色雪山风光" loading="lazy" />
+        <div class="card-body">
+          <div class="meta">
+            <span class="tag">川西</span>
+            <span class="tag">自驾 &amp; 交互地图</span>
+          </div>
+          <h2>川西自驾与主要景点全景交互地图</h2>
+          <p>覆盖川西核心景点选点、全景交互地图、九寨沟与双桥沟单日行程规划及交通调研。</p>
+          <div class="actions">
+            <a class="btn-primary" href="./chuanxi/">进入川西路书</a>
+            <a class="btn-secondary" href="./chuanxi/2026-10-selected-itinerary.html">精选行程</a>
+            <a class="btn-secondary" href="./chuanxi/jiuzhaigou-day-plan.html">九寨沟</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <img class="cover" src="./yunnan/snow-mountain.webp" alt="云南雪山风光" loading="lazy" />
+        <div class="card-body">
+          <div class="meta">
+            <span class="tag">云南</span>
+            <span class="tag">全景选点地图</span>
+          </div>
+          <h2>云南主要景点全景交互地图</h2>
+          <p>汇总云南多地精选景点卡片、实拍照片、分点详情页与交互式地图浏览。</p>
+          <div class="actions">
+            <a class="btn-primary" href="./yunnan/">进入云南路书</a>
+            <a class="btn-secondary" href="./yunnan/legacy-itinerary.html">行程参考</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <img class="cover" src="./beijing-winter/images/changbaishan_view.webp" alt="冬日高铁漫游风光" loading="lazy" />
+        <div class="card-body">
+          <div class="meta">
+            <span class="tag">北京周边冬季</span>
+            <span class="tag">2026 冬日高铁</span>
+          </div>
+          <h2>2026冬日·北京高铁漫游选点志</h2>
+          <p>围绕北京出发的冬日高铁周边目的地选点、酒店窗景实拍对比及东北延伸行程方案。</p>
+          <div class="actions">
+            <a class="btn-primary" href="./beijing-winter/">进入冬日路书</a>
+            <a class="btn-secondary" href="./beijing-winter/jilin-songyuan-yanji-itinerary.html">吉林延吉线</a>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    Hosted on GitHub Pages · Indigo6/travel-roadbooks
+  </footer>
+</body>
+</html>

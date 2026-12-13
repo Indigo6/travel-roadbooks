@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10月底四川九日行程参考路书</title>
+  <meta name="description" content="成都、九寨沟、四姑娘山双桥沟与毕棚沟备选的动态路线行程图。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%230f2942'/%3E%3Cpath d='M8 49 25 20l8 13 7-10 16 26Z' fill='%23f8fafc'/%3E%3Cpath d='M24 20l5 8-5-2-4 4Z' fill='%236dd3c7'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23f4b860'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --ink:#10263a; --muted:#637587; --paper:#f8f5ee; --panel:#fffdf8;
+      --line:#d8e0e5; --teal:#167c75; --orange:#d97732; --blue:#3976a8;
+      --purple:#76549a; --green:#4d8061; --shadow:0 18px 50px rgba(15,38,58,.14);
+    }
+    *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+    body{overflow:hidden}.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 430px}
+    .map-wrap{position:relative;min-width:0;background:#dce8e8}.map{width:100%;height:100%}
+    .topbar{position:absolute;z-index:900;left:18px;right:18px;top:16px;display:flex;gap:10px;align-items:center;pointer-events:none}
+    .brand,.control-cluster{pointer-events:auto;background:rgba(255,253,248,.94);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow)}
+    .brand{border-radius:18px;padding:11px 14px;display:flex;align-items:center;gap:11px}.brand-mark{width:34px;height:34px;border-radius:11px;background:var(--ink);display:grid;place-items:center;color:white;font-size:18px}.brand h1{font-size:15px;line-height:1.2;margin:0}.brand p{font-size:12px;color:var(--muted);margin:3px 0 0}
+    .control-cluster{margin-left:auto;border-radius:16px;padding:6px;display:flex;gap:5px}.icon-btn,.mode-btn,.day-chip{border:0;cursor:pointer;font:inherit}.icon-btn{min-width:40px;height:38px;border-radius:11px;background:transparent;color:var(--ink);font-size:17px}.icon-btn:hover,.icon-btn.active{background:#e7f2f0;color:var(--teal)}
+    .legend{position:absolute;left:18px;bottom:18px;z-index:800;background:rgba(255,253,248,.94);border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);font-size:12px;color:var(--muted);display:grid;gap:7px}.legend-row{display:flex;align-items:center;gap:8px}.swatch{width:24px;height:4px;border-radius:9px}.swatch.rail{height:0;border-top:3px dashed var(--purple)}
+    .progress-card{position:absolute;z-index:850;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,calc(100% - 270px));background:rgba(16,38,58,.93);color:white;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)}
+    .progress-head{display:flex;gap:10px;align-items:center}.traveler-avatar{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:18px;flex:none}.progress-copy{min-width:0;flex:1}.progress-copy strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.progress-copy span{font-size:12px;color:#cbd5df}.progress-track{height:5px;background:rgba(255,255,255,.18);border-radius:9px;margin-top:9px;overflow:hidden}.progress-fill{height:100%;width:0;background:#6dd3c7;border-radius:9px;transition:width .15s linear}
+    .panel{height:100%;overflow:auto;background:var(--panel);border-left:1px solid var(--line);position:relative}.panel-head{position:sticky;top:0;z-index:20;background:rgba(255,253,248,.96);backdrop-filter:blur(14px);padding:18px 20px 13px;border-bottom:1px solid var(--line)}
+    .eyebrow{font-size:12px;color:var(--teal);font-weight:750;letter-spacing:.08em}.panel-head h2{font-size:23px;line-height:1.25;margin:5px 0 7px}.panel-head p{font-size:13px;line-height:1.55;color:var(--muted);margin:0}.status-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.status{font-size:12px;padding:5px 8px;border-radius:999px;background:#edf5f3;color:#226c67}.status.pending{background:#fff1df;color:#9a551c}
+    .mode-bar{padding:13px 20px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#faf8f2}.mode-btn{border:1px solid #cdd8dc;background:white;border-radius:12px;padding:9px 10px;color:#476074;font-size:13px}.mode-btn.active{background:var(--ink);color:white;border-color:var(--ink)}
+    .days{padding:15px 14px 30px}.day-card{border:1px solid var(--line);border-radius:18px;background:#fff;margin-bottom:11px;overflow:hidden;transition:.2s ease}.day-card:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(16,38,58,.09)}.day-card.active{border-color:var(--teal);box-shadow:0 0 0 2px rgba(22,124,117,.12)}
+    .day-summary{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:12px;cursor:pointer}.day-badge{width:48px;height:48px;border-radius:14px;background:#eaf3f2;display:grid;place-items:center;text-align:center;color:var(--teal);font-weight:800;font-size:12px;line-height:1.05}.day-badge small{font-size:10px;color:#60817e}.day-title strong{font-size:15px;display:block}.day-title span{font-size:12px;color:var(--muted);display:block;margin-top:4px}.weather{font-size:11px;border-radius:999px;padding:5px 7px;background:#eff6ff;color:#37678e}.weather.safe{background:#eef6ef;color:#4d8061}.weather.flex{background:#f4eef8;color:#76549a}
+    .day-detail{display:none;padding:0 12px 13px}.day-card.active .day-detail{display:block}.event{position:relative;margin-left:10px;padding:0 0 13px 23px;border-left:2px solid #dfe7e8}.event:last-child{padding-bottom:0}.event:before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:white;border:2px solid var(--teal)}.event-time{font-size:11px;color:var(--teal);font-weight:700}.event-main{font-size:13px;font-weight:700;margin:2px 0}.event-note{font-size:12px;line-height:1.5;color:var(--muted)}.event.transport:before{border-color:var(--blue)}.event.stay:before{border-color:var(--orange)}
+    .event-guide{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;color:var(--teal);text-decoration:underline;text-underline-offset:2px}.event-guide:hover{color:#105d58}
+    .thumb{margin-top:8px;height:82px;border-radius:11px;background-size:cover;background-position:center;position:relative;overflow:hidden}.thumb:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,38,58,.18),transparent)}
+    .notice{margin:4px 20px 18px;padding:12px;border-radius:14px;background:#fff5e8;border:1px solid #f2d7b6;font-size:12px;line-height:1.55;color:#7a4b20}.notice strong{color:#8d4e17}
+    .altitude-note{margin:14px 20px 0;padding:12px;border-radius:14px;background:#eef5f5;border:1px solid #c5dedd;font-size:12px;line-height:1.6;color:#245652}.altitude-note strong{color:#154f4b}.altitude-note a{color:#176d69}
+    .altitude-plan{margin:9px 20px 0;padding:0 12px;border:1px solid #c5dedd;border-radius:14px;background:#f6faf9;color:#245652;font-size:12px;line-height:1.6}.altitude-plan summary{cursor:pointer;padding:10px 0;font-weight:750}.altitude-plan[open] summary{border-bottom:1px solid #d9e8e6}.altitude-plan ul{margin:10px 0;padding-left:18px}.altitude-plan li{margin:5px 0}.altitude-plan p{margin:9px 0}.altitude-plan a{color:#176d69}
+    .leaflet-control-zoom{margin-top:86px!important}.leaflet-control-layers{margin-top:86px!important}.leaflet-div-icon{background:none;border:0}.place-marker{position:relative;width:28px;height:28px;white-space:nowrap}.place-dot{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:10px;background:var(--ink);color:white;display:grid;place-items:center;border:2px solid white;box-shadow:0 4px 12px rgba(16,38,58,.28);z-index:3}.place-label{position:absolute;left:34px;top:3px;background:rgba(255,253,248,.96);border:1px solid white;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:700;color:var(--ink);box-shadow:0 3px 10px rgba(16,38,58,.14);z-index:2}.place-marker.offset .place-label{left:calc(14px + var(--dx));top:calc(14px + var(--dy));transform:translateY(-50%)}.place-leader{display:none;position:absolute;left:14px;top:14px;width:var(--len);height:2px;background:rgba(16,38,58,.56);transform:rotate(var(--angle));transform-origin:0 50%;z-index:1}.place-marker.offset .place-leader{display:block}
+    .moving-person{font-size:25px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25));transform:translate(-2px,-4px)}.leaflet-tooltip.route-tooltip{background:rgba(16,38,58,.94);color:white;border:2px solid white;border-radius:9px;padding:5px 8px;box-shadow:0 4px 14px rgba(16,38,58,.24);font-size:10px;font-weight:750;line-height:1.35;white-space:nowrap}.leaflet-tooltip.route-tooltip b{color:#7de0d4;margin-right:4px}.leaflet-tooltip-top.route-tooltip:before{border-top-color:rgba(16,38,58,.94)}
+    @media(max-width:900px){.panel{order:-1}.map-wrap{order:1}.day-badge{width:68px}.day-summary{grid-template-columns:74px 1fr auto}.day-badge small{font-size:11px}.event-note{font-size:14px}.day-title span{overflow-wrap:anywhere}body{overflow:auto}.app{height:auto;min-height:100%;display:flex;flex-direction:column}.map-wrap{height:57vh;min-height:430px}.panel{height:auto;overflow:visible;border-left:0;border-top:1px solid var(--line)}.panel-head{position:relative}.progress-card{width:calc(100% - 36px);bottom:14px}.legend{display:none}.topbar{right:auto}.control-cluster{position:absolute;top:58px;left:0;margin:0}.leaflet-control-zoom{margin-top:132px!important}}
+
+.day-detail{display:block}.booking-summary{background:#edf5f0;padding:10px;border-radius:10px;font-size:14px;line-height:1.6}.day-detail details{font-size:14px;line-height:1.6;background:#faf8f2;border-radius:10px;padding:0 10px;margin-top:10px}.day-detail summary{padding:10px 0;cursor:pointer;font-weight:700}.date-nav{display:flex;gap:7px;overflow:auto;padding:12px 14px;background:#faf8f2}.date-nav a{white-space:nowrap;color:#176d69;background:white;border:1px solid #d8e0e5;padding:8px 10px;border-radius:10px;text-decoration:none}.checklist{margin:16px 20px;padding:14px;border:1px solid #c5dedd;border-radius:14px;font-size:14px;line-height:1.7}.checklist h2{font-size:18px;margin:0}.checklist ul{padding-left:20px}.map-action{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #c5dedd;background:white;color:#176d69;margin-top:10px;cursor:pointer}html{scroll-behavior:smooth;scroll-padding-top:16px}.day-summary{grid-template-columns:80px 1fr}.day-badge{width:74px;height:64px}.day-badge small{line-height:1.4}.day-card.active .day-summary{background:#edf5f0}
+@media(max-width:900px){.date-nav{position:sticky;top:0;z-index:25}.panel-head{padding:16px}.panel-head h2{font-size:23px}.day-summary{grid-template-columns:80px 1fr}.event-note,.day-detail details{font-size:15px}.map-wrap{height:45vh;min-height:320px}.day-card:hover{transform:none}.checklist,.notice{margin-left:14px;margin-right:14px}}
+@media print{body,.app,.panel{height:auto;overflow:visible;display:block}.map-wrap,.date-nav,.map-action{display:none}.panel-head{position:static}.day-card{break-inside:avoid}.day-detail{display:block!important}}
+  </style>
+</head>
+<body>
+<main class="app">
+  <section class="map-wrap" aria-label="行程动态地图">
+    <div id="map" class="map"></div>
+    <div class="topbar">
+      <div class="brand"><div class="brand-mark">🏔</div><div><h1>10月底四川 · 九日参考行程</h1><p>成都中转｜九寨沟｜双桥沟｜毕棚沟备选</p></div></div>
+      <div class="control-cluster">
+        <button class="icon-btn" id="overviewBtn" title="查看全程9天路线" aria-label="查看全程9天路线" style="font-size:12px;width:52px">全程</button>
+        <button class="icon-btn" id="playBtn" title="播放行程" aria-label="播放行程">▶</button>
+        <button class="icon-btn" id="pauseBtn" title="暂停" aria-label="暂停">Ⅱ</button>
+        <button class="icon-btn" id="resetBtn" title="重新播放" aria-label="重新播放">↺</button>
+        <button class="icon-btn" id="speedBtn" title="切换速度" aria-label="切换速度">1×</button>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-row"><span class="swatch" style="background:var(--teal)"></span>当日路线</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--blue)"></span>实际公路路线</div>
+      <div class="legend-row"><span class="swatch rail"></span>动车线路（按站点）</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--orange);opacity:.55"></span>毕棚沟备选</div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-head"><div class="traveler-avatar">🚶</div><div class="progress-copy"><strong id="progressTitle">点击播放，沿路线预演整个假期</strong><span id="progressMeta">自然景观可按天气向后顺延</span></div></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <header class="panel-head">
+      <div class="eyebrow">2026年10月底 · 周六出发</div>
+      <h2>10月底示例 · 九寨住两晚<br/>双桥沟提前一晚抵达</h2>
+      <p>示例安排：九寨沟住两晚，双桥沟提前一晚住宿。机酒与车票需按各自出行日期预订。</p>
+      <div class="status-row"><span class="status">九寨沟 · 首选</span><span class="status">双桥沟 · 首选</span><span class="status pending">毕棚沟 · 暂留候选</span></div>
+      <button class="map-action" onclick="document.querySelector('.map-wrap').scrollIntoView()">查看动态地图 ↓</button> <button class="map-action" onclick="window.print()">打印／保存PDF</button>
+    </header>
+    <nav class="date-nav" aria-label="行程日期"><a href="#day-0" data-day="0">10月24日</a><a href="#day-1" data-day="1">10月25日</a><a href="#day-2" data-day="2">10月26日</a><a href="#day-3" data-day="3">10月27日</a><a href="#day-4" data-day="4">10月28日</a><a href="#day-5" data-day="5">10月29日</a><a href="#day-6" data-day="6">10月30日</a><a href="#day-7" data-day="7">10月31日</a><a href="#day-8" data-day="8">11月1日</a></nav>
+    <div class="altitude-note"><strong>高海拔行程提醒：</strong>九寨沟长海约3100米，双桥沟红杉林约3840米，毕棚沟备选的高处也可能接近3800米。到达当晚放慢活动、不饮酒；有新发头痛伴恶心或明显乏力，不再去更高站点。若走路不稳、意识混乱或静息时气短，立即求助景区工作人员、尽快下降并就医。预防用药请出发前咨询医生。<a href="https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html" target="_blank" rel="noopener noreferrer">查看 CDC 高海拔指南</a></div>
+    <details class="altitude-plan"><summary>出发前准备与现场应对 ▾</summary>
+      <ul>
+        <li><strong>锻炼：</strong>保持步行、有氧和爬坡习惯，为整天游览储备体力；体能好不能保证不高反。初到高处的前两天仍应轻活动。</li>
+        <li><strong>红景天：</strong>不作为必备预防药；预防急性高原病的可靠获益尚未证实。曾明显高反或有心肺等基础疾病，出发前带行程咨询医生，评估是否需要乙酰唑胺等药物。</li>
+        <li><strong>便携氧气：</strong>可备一小罐用于短时缓解，但容量有限；吸氧后舒服不代表已适应海拔。先记好景区工作人员和医务点的求助方式。</li>
+        <li><strong>食物与水：</strong>带水和易消化食物。巧克力、可乐可作普通补给，不能预防或治疗高反；平时常喝咖啡或茶，也不必突然停用咖啡因。</li>
+        <li><strong>轻微不适：</strong>停下、休息、告知同行者，暂不继续上行；可以吸氧并观察。若症状持续或加重，求助工作人员、就医或下撤，不要靠吸氧硬撑行程。</li>
+        <li><strong>危险信号：</strong>静坐也喘、走路不稳、意识异常、剧烈头痛或反复呕吐，应立即呼救，吸氧并尽快向低处转运。</li>
+      </ul>
+      <p>依据：<a href="https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202609/t20260904_4850673.html" target="_blank" rel="noopener noreferrer">中国疾控中心处置提示</a> · <a href="https://www.nhc.gov.cn/xcs/c100122/202507/7dfe2bbc60604ed2bd15bec34f7ada64.shtml" target="_blank" rel="noopener noreferrer">国家卫健委旅行建议</a> · <a href="https://www.cochrane.org/zh-hans/evidence/CD013315_diverse-strategies-preventing-high-altitude-illness" target="_blank" rel="noopener noreferrer">Cochrane 红景天证据</a> · <a href="https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html" target="_blank" rel="noopener noreferrer">CDC 旅行医学指南</a>。资料核对：2026-09-27。</p>
+    </details>
+    <div class="notice"><strong>使用说明：</strong>本页是可分享的10月底九日路线示例，日期用于展示行程衔接，不表示个人实际预订。示例安排：九寨沟住两晚，双桥沟提前一晚住宿。具体机酒、价格与退改期限按各自订单确认。</div><div class="days" id="days"><article id="day-0" class="day-card" data-i="0"><div class="day-summary"><div class="day-badge">D1<small>10月24日 周六</small></div><div class="day-title"><strong>抵达成都</strong><span>参考路线</span></div></div><div class="day-detail"><p class="booking-summary">抵达成都后安顿，给机场交通和入住留余量。</p><div class="event transport"><div class="event-time">抵达日</div><div class="event-main">前往成都</div><div class="event-note">按到达机场和时刻安排市内交通。</div></div><div class="event stay"><div class="event-time">傍晚</div><div class="event-main">成都安顿</div><div class="event-note">结合入口交通、预算与退改条件选择住宿。</div></div></div></article>
+<article id="day-1" class="day-card" data-i="1"><div class="day-summary"><div class="day-badge">D2<small>10月25日 周日</small></div><div class="day-title"><strong>成都 → 九寨沟口</strong><span>参考路线</span></div></div><div class="day-detail"><p class="booking-summary">成都经黄龙九寨站前往九寨沟口，住宿两晚。</p><div class="event visit"><div class="event-time">上午</div><div class="event-main">成都人文可选</div><div class="event-note">上午安排按所选动车发车时间倒排。</div></div><div class="event transport"><div class="event-time">下午</div><div class="event-main">成都东 → 黄龙九寨站 → 沟口</div><div class="event-note">到站后乘永盛保姆车去沟口，留出出站找车和前往酒店的时间。</div></div><div class="event stay"><div class="event-time">夜间</div><div class="event-main">九寨沟口入住</div><div class="event-note">结合入口交通、预算与退改条件选择住宿。</div></div><p class="booking-summary"><strong>交通参考方案：</strong>黄龙九寨站往返沟口选九寨沟小程序里的永盛保姆车，具体班次和上下车地点下单时确认。<a href="jiuzhai-transport-research.html" target="_blank" rel="noopener">接驳调研摘要与信源↗</a></p></div></article>
+<article id="day-2" class="day-card" data-i="2"><div class="day-summary"><div class="day-badge">D3<small>10月26日 周一</small></div><div class="day-title"><strong>九寨沟完整一日＋续住</strong><span>参考路线</span></div></div><div class="day-detail"><p class="booking-summary">九寨沟安排完整一日，游览后在沟口休息。</p><div class="event visit"><div class="event-time">白天</div><div class="event-main">九寨沟完整一日</div><div class="event-note">按当天天气和首班观光车实际落点选择顺序，保住最想看的海子，留足游览时间。</div></div><div class="event stay"><div class="event-time">夜间</div><div class="event-main">继续住九寨沟口</div><div class="event-note">结合入口交通、预算与退改条件选择住宿。</div></div><a class="event-guide" href="jiuzhaigou-day-plan.html">九寨沟当天游览路线与停靠点地图 ↗</a></div></article>
+<article id="day-3" class="day-card" data-i="3"><div class="day-summary"><div class="day-badge">D4<small>10月27日 周二</small></div><div class="day-title"><strong>九寨沟口 → 成都＋休整</strong><span>参考路线</span></div></div><div class="day-detail"><p class="booking-summary">白天返成都并休整，为次日山路转场留余量。</p><div class="event transport"><div class="event-time">上午</div><div class="event-main">沟口 → 黄龙九寨站</div><div class="event-note">从沟口乘永盛保姆车到黄龙九寨站；订票时确认班次能衔接所选动车。</div></div><div class="event visit"><div class="event-time">下午</div><div class="event-main">动车返成都＋休整</div><div class="event-note">抵达后补给、洗衣。避免当天继续长途转场。</div></div><p class="booking-summary"><strong>交通参考方案：</strong>黄龙九寨站往返沟口选九寨沟小程序里的永盛保姆车，具体班次和上下车地点下单时确认。<a href="jiuzhai-transport-research.html" target="_blank" rel="noopener">接驳调研摘要与信源↗</a></p></div></article>
+<article id="day-4" class="day-card" data-i="4"><div class="day-summary"><div class="day-badge">D5<small>10月28日 周三</small></div><div class="day-title"><strong>成都 → 双桥沟口</strong><span>参考路线</span></div></div><div class="day-detail"><p class="booking-summary">成都前往双桥沟附近，提前一晚住宿。</p><div class="event transport"><div class="event-time">早班优先</div><div class="event-main">成都 → 双桥沟</div><div class="event-note">乘携程2+1直通车，从新南门集合，直接到双桥沟；具体发车时间以订单为准。</div></div><div class="event stay"><div class="event-time">下午–夜间</div><div class="event-main">入住双桥沟附近</div><div class="event-note">结合入口交通、预算与退改条件选择住宿。</div></div><p class="booking-summary"><strong>交通参考方案：</strong>去双桥沟选携程上的2+1直通车，从新南门集合，终点选双桥沟；按出行日期查询并预订班次。<a href="siguniang-transport-research.html" target="_blank" rel="noopener">四姑娘山交通调研摘要与信源↗</a></p></div></article>
+<article id="day-5" class="day-card" data-i="5"><div class="day-summary"><div class="day-badge">D6<small>10月29日 周四</small></div><div class="day-title"><strong>双桥沟＋返成都</strong><span>参考路线</span></div></div><div class="day-detail"><p class="booking-summary">游览双桥沟后返回成都，晚间不再安排赶时间的项目。</p><div class="event visit"><div class="event-time">白天</div><div class="event-main">双桥沟</div><div class="event-note">按预约时段入园，根据返程车倒排游览，不为赶车硬走全程。</div></div><div class="event transport"><div class="event-time">下午</div><div class="event-main">双桥沟 → 成都</div><div class="event-note">联系司机或通过团子出行订返成都的车，提前问好集合时间和地点。</div></div><p class="booking-summary"><strong>交通参考方案：</strong>游览后乘车回成都，联系司机或通过团子出行订返程；按所选班次确认集合点。<a href="siguniang-transport-research.html" target="_blank" rel="noopener">四姑娘山交通调研摘要与信源↗</a></p><a class="event-guide" href="shuangqiaogou-day-plan.html">双桥沟当天游览路线与乘车步行图 ↗</a></div></article>
+<article id="day-6" class="day-card" data-i="6"><div class="day-summary"><div class="day-badge">D7<small>10月30日 周五</small></div><div class="day-title"><strong>熊猫基地／都江堰</strong><span>机动</span></div></div><div class="day-detail"><p class="booking-summary">成都游览候选，按体力决定是否两处都去。</p><div class="event visit"><div class="event-time">白天</div><div class="event-main">熊猫基地＋都江堰可选</div><div class="event-note">先确认门票与城际铁路，体力不足只选一处。</div></div></div></article>
+<article id="day-7" class="day-card" data-i="7"><div class="day-summary"><div class="day-badge">D8<small>10月31日 周六</small></div><div class="day-title"><strong>成都机动日</strong><span>机动</span></div></div><div class="day-detail"><p class="booking-summary">可补成都人文、餐饮或休息。毕棚沟只保留候选，不默认再加一次山地转场。</p><div class="event visit"><div class="event-time">全天</div><div class="event-main">成都自由安排</div><div class="event-note">避免压缩返程缓冲。</div></div></div></article>
+<article id="day-8" class="day-card" data-i="8"><div class="day-summary"><div class="day-badge">D9<small>11月1日 周日</small></div><div class="day-title"><strong>返程／机动</strong><span>机动</span></div></div><div class="day-detail"><p class="booking-summary">示例最后一天返程，按实际安排调整。</p><div class="event transport"><div class="event-time">待定</div><div class="event-main">返程安排</div><div class="event-note">补充机票后倒排机场交通。</div></div></div></article></div>
+<details class="notice"><summary>出发前选景点参考</summary><p>景点介绍用于了解看点、交通和目的地比较；当天游览从对应日期的路线入口进入。</p><p><a href="spots/jiuzhaigou.html">九寨沟景点介绍与选点参考</a> · <a href="spots/siguniangshan.html">四姑娘山景点介绍与选点参考</a> · <a href="index.html">四川景点总地图</a></p></details><div class="checklist"><h2>出发前待办</h2><ul><li>核对住宿日期、价格和退改期限。</li><li>确认10/25去程、10/27返程动车和接驳。</li><li>确认10/28去、10/29回双桥沟直通车。</li><li>补齐成都住宿、返程与机场交通安排。</li><li>向酒店确认接驳下车点、行李寄存及景区入口交通。</li><li>出发前打印保存PDF，测试手机断网可打开。</li></ul></div>
+    <div class="notice"><strong>交通口径：</strong>成都—双桥沟按 G350、成都—毕棚沟按都汶高速/G317、黄龙九寨站—沟口按 G544 的道路走廊内置绘制；动车段按川青铁路主要站点绘制并用虚线区别。地图依赖在线资源；本页行程文字已内置，地图加载失败时仍可阅读。保存PDF后可离线查阅。班次、景区直通车和优惠需按实际出行日期复核；查看本页交通待办。</div>
+  </aside>
+</main>
+<script>
+document.querySelectorAll('.date-nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.day-card').forEach(c=>c.classList.toggle('active',c.dataset.i===a.dataset.day));if(typeof L!=='undefined'){selected=Number(a.dataset.day);renderDays();highlightSelected();}}));
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const P={
+  chengdu:[30.6570,104.0660], east:[30.6282,104.1411], wuhou:[30.6455,104.0432], dufu:[30.6600,104.0284],
+  panda:[30.7381,104.1456], dujiangyan:[31.0028,103.6162], hzj:[32.6580,103.7280], jiuzhai:[33.2600,103.9186],
+  siguniang:[31.0022,102.8364], bipeng:[31.2589,102.9463]
+};
+const rail=[[30.6282,104.1411],[30.777,104.251],[31.128,104.167],[31.338,104.221],[31.462,104.354],[31.805,104.173],[31.887,103.683],[32.064,103.610],[32.307,103.604],[32.638,103.598],[32.658,103.728]];
+const confirmedPlan=[{"d": "D1", "day": "10月24日 周六", "title": "抵达成都", "tag": "参考路线", "safe": "safe", "events": [["抵达日", "前往成都", "按到达机场和时刻安排市内交通。", "transport"], ["傍晚", "成都安顿", "结合入口交通、预算与退改条件选择住宿。", "stay"]], "route": ["chengdu"], "summary": "抵达成都后安顿，给机场交通和入住留余量。"}, {"d": "D2", "day": "10月25日 周日", "title": "成都 → 九寨沟口", "tag": "参考路线", "safe": "safe", "events": [["上午", "成都人文可选", "上午安排按所选动车发车时间倒排。", "visit"], ["下午", "成都东 → 黄龙九寨站 → 沟口", "到站后乘永盛保姆车去沟口，留出出站找车和前往酒店的时间。", "transport"], ["夜间", "九寨沟口入住", "结合入口交通、预算与退改条件选择住宿。", "stay"]], "route": ["chengdu", "east", "hzj", "jiuzhai"], "summary": "成都经黄龙九寨站前往九寨沟口，住宿两晚。"}, {"d": "D3", "day": "10月26日 周一", "title": "九寨沟完整一日＋续住", "tag": "参考路线", "safe": "safe", "events": [["白天", "九寨沟完整一日", "沿用景点攻略，留足游览时间。", "visit"], ["夜间", "继续住九寨沟口", "结合入口交通、预算与退改条件选择住宿。", "stay"]], "route": ["jiuzhai"], "summary": "九寨沟安排完整一日，游览后在沟口休息。"}, {"d": "D4", "day": "10月27日 周二", "title": "九寨沟口 → 成都＋休整", "tag": "参考路线", "safe": "safe", "events": [["上午", "沟口 → 黄龙九寨站", "从沟口乘永盛保姆车到黄龙九寨站；订票时确认班次能衔接所选动车。", "transport"], ["下午", "动车返成都＋休整", "抵达后补给、洗衣。避免当天继续长途转场。", "visit"]], "route": ["jiuzhai", "hzj", "east", "chengdu"], "summary": "白天返成都并休整，为次日山路转场留余量。"}, {"d": "D5", "day": "10月28日 周三", "title": "成都 → 双桥沟口", "tag": "参考路线", "safe": "safe", "events": [["早班优先", "成都 → 双桥沟", "乘携程2+1直通车，从新南门集合，直接到双桥沟；具体发车时间以订单为准。", "transport"], ["下午–夜间", "入住双桥沟附近", "结合入口交通、预算与退改条件选择住宿。", "stay"]], "route": ["chengdu", "siguniang"], "summary": "成都前往双桥沟附近，提前一晚住宿。"}, {"d": "D6", "day": "10月29日 周四", "title": "双桥沟＋返成都", "tag": "参考路线", "safe": "safe", "events": [["白天", "双桥沟", "按预约时段入园，根据返程车倒排游览，不为赶车硬走全程。", "visit"], ["下午", "双桥沟 → 成都", "联系司机或通过团子出行订返成都的车，提前问好集合时间和地点。", "transport"]], "route": ["siguniang", "chengdu"], "summary": "游览双桥沟后返回成都，晚间不再安排赶时间的项目。"}, {"d": "D7", "day": "10月30日 周五", "title": "熊猫基地／都江堰", "tag": "机动", "safe": "safe", "events": [["白天", "熊猫基地＋都江堰可选", "先确认门票与城际铁路，体力不足只选一处。", "visit"]], "route": ["chengdu", "panda", "dujiangyan", "chengdu"], "summary": "成都游览候选，按体力决定是否两处都去。"}, {"d": "D8", "day": "10月31日 周六", "title": "成都机动日", "tag": "机动", "safe": "safe", "events": [["全天", "成都自由安排", "避免压缩返程缓冲。", "visit"]], "route": ["chengdu"], "summary": "可补成都人文、餐饮或休息。毕棚沟只保留候选，不默认再加一次山地转场。"}, {"d": "D9", "day": "11月1日 周日", "title": "返程／机动", "tag": "机动", "safe": "safe", "events": [["待定", "返程安排", "补充机票后倒排机场交通。", "transport"]], "route": ["chengdu"], "summary": "示例最后一天返程，按实际安排调整。"}];
+const modes={base:confirmedPlan.map(x=>({...x,route:x.route.map(k=>P[k])}))};
+
+const gaode=L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',{
+ subdomains:['1','2','3','4'],maxZoom:18,attribution:'© 高德地图 AutoNavi'
+});
+const topo=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{
+ maxZoom:18,attribution:'Tiles © Esri World Topo'
+});
+const map=L.map('map',{zoomControl:true,attributionControl:true,layers:[gaode]}).setView([31.65,103.55],7);
+L.control.layers({'高德中文地图':gaode,'Esri 地形图':topo},null,{position:'topleft'}).addTo(map);
+let tileFallbackUsed=false;
+gaode.on('tileerror',()=>{if(tileFallbackUsed)return;tileFallbackUsed=true;map.removeLayer(gaode);topo.addTo(map);updateProgress('底图已自动切换','高德瓦片不可用，现使用 Esri 地形图',0)});
+const markerLayer=L.layerGroup().addTo(map), routeLayer=L.layerGroup().addTo(map), highlightLayer=L.layerGroup().addTo(map);
+const labels=[
+ ['成都',P.chengdu,'🏙'],['武侯祠',P.wuhou,'🏛',{dx:26,dy:34}],['杜甫草堂',P.dufu,'📜',{dx:-108,dy:-34}],
+ ['熊猫基地',P.panda,'🐼'],['都江堰',P.dujiangyan,'💧'],['黄龙九寨站',P.hzj,'🚄'],['九寨沟',P.jiuzhai,'🏞'],['双桥沟',P.siguniang,'🏔'],['毕棚沟·备选',P.bipeng,'🍂']
+];
+function markerHtml(name,icon,offset){
+ const dx=offset?.dx||0,dy=offset?.dy||0,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)*180/Math.PI;
+ const style=offset?` style="--dx:${dx}px;--dy:${dy}px;--len:${len}px;--angle:${angle}deg"`:'';
+ return `<div class="place-marker${offset?' offset':''}"${style}><span class="place-leader"></span><span class="place-dot">${icon}</span><span class="place-label">${name}</span></div>`;
+}
+const markerItems=labels.map(([name,p,icon,offset])=>({name,p,marker:L.marker(p,{icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:markerHtml(name,icon,offset)})})}));
+function updateMarkers(day){
+ markerLayer.clearLayers();
+ const relevant=markerItems.filter(x=>day.route.some(p=>same(p,x.p)));
+ relevant.forEach(x=>x.marker.addTo(markerLayer));
+ return relevant.map(x=>x.p);
+}
+function showAllMarkers(){markerLayer.clearLayers();markerItems.forEach(x=>x.marker.addTo(markerLayer));return markerItems.map(x=>x.p)}
+function routeMeta(day){
+ const t=day.title;
+ if(t.includes('夜宿九寨'))return '动车＋景区接驳 · 约3–4小时';
+ if(t.includes('九寨')&&t.includes('返成都'))return '景区接驳＋动车 · 约3–4小时';
+ if(t.includes('返回成都＋休整'))return '景区接驳＋动车 · 约3–4小时';
+ if(t.includes('去四姑娘山'))return '直通车 / 客运 · 预留半天';
+ if(t.includes('双桥沟＋返成都'))return '直通车 / 客运 · 以订单及路况为准';
+ if(t.includes('熊猫基地＋都江堰'))return '地铁＋城际铁路 · 约2–2.5小时';
+ if(t.includes('毕棚沟备选'))return '直通车 / 客运 · 约3–3.5小时';
+ if(t.includes('毕棚沟＋返成都'))return '直通车 / 客运 · 约3–3.5小时';
+ return '';
+}
+function addRouteNote(day,segs,color){
+ const meta=routeMeta(day),pts=segs.flatMap(s=>s.pts);if(!meta||!pts.length)return;
+ let p;
+ if(day.title.includes('夜宿九寨'))p=[32.30,103.61];
+ else if(day.title.includes('九寨')&&day.title.includes('返成都'))p=[31.68,104.18];
+ else if(day.title.includes('返回成都＋休整'))p=[31.70,104.18];
+ else if(day.title.includes('去四姑娘山'))p=[31.01,103.03];
+ else if(day.title.includes('双桥沟＋返成都'))p=[30.72,103.58];
+ else if(day.title.includes('熊猫基地＋都江堰'))p=[30.96,103.78];
+ else if(day.title.includes('毕棚沟备选'))p=[31.34,103.38];
+ else if(day.title.includes('毕棚沟＋返成都'))p=[31.12,103.08];
+ else p=pts[Math.floor(pts.length*.55)];
+ L.tooltip({permanent:true,direction:'top',className:'route-tooltip',opacity:1,offset:[0,-7]}).setLatLng(p).setContent(`<b>${day.d}</b>${meta}`).addTo(highlightLayer);
+}
+
+let currentMode='base', days=modes.base, selected=0, animation=null, speed=1, person=null, masterRoutes=[], mapView='overview';
+function isRailPair(a,b){return rail.some(p=>same(p,a))&&rail.some(p=>same(p,b))}
+function same(a,b){return Math.abs(a[0]-b[0])<.0002&&Math.abs(a[1]-b[1])<.0002}
+const ROAD_CORRIDORS=[
+ {a:P.chengdu,b:P.siguniang,pts:[P.chengdu,[30.784,103.956],[30.902,103.794],P.dujiangyan,[31.061,103.486],[31.079,103.326],[31.035,103.171],[31.009,103.052],[30.991,102.956],P.siguniang]},
+ {a:P.chengdu,b:P.bipeng,pts:[P.chengdu,[30.784,103.956],[30.902,103.794],P.dujiangyan,[31.061,103.486],[31.236,103.484],[31.476,103.590],[31.481,103.366],[31.437,103.165],[31.321,103.074],P.bipeng]},
+ {a:P.hzj,b:P.jiuzhai,pts:[P.hzj,[32.664,103.611],[32.748,103.654],[32.852,103.704],[32.963,103.750],[33.075,103.823],[33.176,103.881],P.jiuzhai]},
+ {a:P.panda,b:P.dujiangyan,pts:[P.panda,[30.752,104.079],[30.772,103.992],[30.833,103.875],[30.903,103.760],P.dujiangyan]},
+ {a:P.dujiangyan,b:P.chengdu,pts:[P.dujiangyan,[30.903,103.760],[30.833,103.875],[30.772,103.992],P.chengdu]}
+];
+function road(a,b){
+ if(same(a,b))return [a];
+ for(const r of ROAD_CORRIDORS){
+  if(same(a,r.a)&&same(b,r.b))return r.pts;
+  if(same(a,r.b)&&same(b,r.a))return r.pts.slice().reverse();
+ }
+ return [a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b];
+}
+function buildDayRoute(day){
+ const pts=day.route;if(pts.length<2)return [];
+ const out=[];
+ for(let i=0;i<pts.length-1;i++){
+   const a=pts[i],b=pts[i+1];
+   if(isRailPair(a,b)){out.push({pts:[a,b],type:'rail'});continue}
+   if(rail.some(p=>same(p,a))&&rail.some(p=>same(p,b))){out.push({pts:[a,b],type:'rail'});continue}
+   out.push({pts:road(a,b),type:'road'});
+ }
+ return out;
+}
+function renderRoutes(){
+ routeLayer.clearLayers();highlightLayer.clearLayers();masterRoutes=[];
+ for(let i=0;i<days.length;i++){
+  const segments=buildDayRoute(days[i]);masterRoutes.push(segments);
+ }
+ mapView==='overview'?showOverview():highlightSelected();
+}
+function showOverview(){
+ mapView='overview';routeLayer.clearLayers();highlightLayer.clearLayers();
+ const colors=['#167c75','#3976a8','#76549a','#c66a2b','#2f7c59','#9a526a','#a57324','#436b8c'],all=[];
+ masterRoutes.forEach((segs,i)=>{
+  if(!segs.length)return;const color=colors[i%colors.length];
+  segs.forEach(s=>{
+   L.polyline(s.pts,{color:'#fffdf8',weight:9,opacity:.8,lineCap:'round'}).addTo(routeLayer);
+   L.polyline(s.pts,{color:s.type==='rail'?'#76549a':color,weight:5,opacity:.86,dashArray:s.type==='rail'?'9 7':null,lineCap:'round'}).addTo(routeLayer);
+   all.push(...s.pts);
+  });
+  addRouteNote(days[i],segs,color);
+ });
+ all.push(...showAllMarkers());
+ if(all.length>1)map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[75,105],paddingBottomRight:[90,155],maxZoom:9});
+ document.getElementById('overviewBtn').classList.add('active');
+ updateProgress('全程 9 天路线总览','点击某一天可聚焦；点击播放可沿全程预演',0);
+}
+function highlightSelected(){
+ mapView='day';document.getElementById('overviewBtn').classList.remove('active');
+ routeLayer.clearLayers();highlightLayer.clearLayers();const segs=masterRoutes[selected]||[];
+ segs.forEach(s=>{
+  L.polyline(s.pts,{color:'#fffdf8',weight:10,opacity:.9,lineCap:'round'}).addTo(routeLayer);
+  L.polyline(s.pts,{color:s.type==='rail'?'#76549a':'#167c75',weight:6,opacity:.97,dashArray:s.type==='rail'?'9 7':null,lineCap:'round'}).addTo(highlightLayer);
+ });
+ addRouteNote(days[selected],segs,'#167c75');
+ const markerPts=updateMarkers(days[selected]);
+ const all=[...segs.flatMap(s=>s.pts),...markerPts];
+ if(all.length>1)map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[75,105],paddingBottomRight:[90,155],maxZoom:11});
+ else if(all.length===1)map.setView(all[0],11);
+}
+function renderDays(){
+ document.querySelectorAll('.day-card').forEach((c,i)=>{c.classList.toggle('active',i===selected);c.querySelector('.day-summary').onclick=()=>{selected=i;renderDays();highlightSelected();updateProgress(days[selected].title,'单日聚焦 · 点击“全程”返回9天总览')};});
+}
+function updateProgress(title,meta,pct=0){document.getElementById('progressTitle').textContent=title;document.getElementById('progressMeta').textContent=meta;document.getElementById('progressFill').style.width=pct+'%'}
+function flattenFrom(start){const arr=[];for(let d=start;d<masterRoutes.length;d++)for(const s of masterRoutes[d])for(let i=0;i<s.pts.length;i++)arr.push({p:s.pts[i],d,type:s.type});return arr}
+function play(){
+ stop();const keepOverview=mapView==='overview',start=keepOverview?0:selected,points=flattenFrom(start);if(!points.length){updateProgress(days[selected].title,'当天无长距离移动，选择下一天继续');return}
+ let idx=0;person=L.marker(points[0].p,{icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<div class="moving-person">🚶</div>'}),zIndexOffset:1000}).addTo(map);
+ const total=points.length;animation=setInterval(()=>{if(idx>=total){stop(false);updateProgress('行程预演完成','周五、周六仍保留兴趣与天气机动',100);return}const q=points[idx];person.setLatLng(q.p);if(q.d!==selected){selected=q.d;renderDays();if(!keepOverview)highlightSelected()}updateProgress(`${days[q.d].d} · ${days[q.d].title}`,q.type==='rail'?'正在乘动车前进':'正在沿公路前进',Math.round(idx/total*100));idx+=Math.max(1,Math.round(speed));},55);
+}
+function stop(remove=true){if(animation)clearInterval(animation);animation=null;if(remove&&person){map.removeLayer(person);person=null}}
+function reset(){stop();selected=0;renderDays();showOverview()}
+document.getElementById('overviewBtn').onclick=()=>{stop();showOverview()};
+document.getElementById('playBtn').onclick=play;document.getElementById('pauseBtn').onclick=()=>stop(false);document.getElementById('resetBtn').onclick=reset;document.getElementById('speedBtn').onclick=e=>{speed=speed===1?2:speed===2?4:1;e.currentTarget.textContent=speed+'×'};
+renderDays();renderRoutes();
+</script>
+</body>
+</html>

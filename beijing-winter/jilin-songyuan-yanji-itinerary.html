@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026冬日东北 · 松原1晚+吉林连住（3晚/4晚参考路书）</title>
+  <meta name="description" content="北京出发，首晚住松原看查干湖冬捕，后全程连住吉林市不搬家，延吉高铁当天往返的3晚/4晚动态行程路书。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%230f2942'/%3E%3Cpath d='M8 49 25 20l8 13 7-10 16 26Z' fill='%23f8fafc'/%3E%3Cpath d='M24 20l5 8-5-2-4 4Z' fill='%236dd3c7'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23f4b860'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --ink:#10263a; --muted:#637587; --paper:#f8f5ee; --panel:#fffdf8;
+      --line:#d8e0e5; --teal:#167c75; --orange:#d97732; --blue:#3976a8;
+      --purple:#76549a; --green:#4d8061; --shadow:0 18px 50px rgba(15,38,58,.14);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+    html{scroll-behavior:smooth;scroll-padding-top:16px}
+    body{overflow:hidden}
+    .app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 440px}
+    .map-wrap{position:relative;min-width:0;background:#dce8e8}
+    .map{width:100%;height:100%}
+    .topbar{position:absolute;z-index:900;left:18px;right:18px;top:16px;display:flex;gap:10px;align-items:center;pointer-events:none}
+    .brand,.control-cluster{pointer-events:auto;background:rgba(255,253,248,.94);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow)}
+    .brand{border-radius:18px;padding:11px 14px;display:flex;align-items:center;gap:11px}
+    .brand-mark{width:34px;height:34px;border-radius:11px;background:var(--ink);display:grid;place-items:center;color:white;font-size:18px}
+    .brand h1{font-size:15px;line-height:1.2;margin:0}
+    .brand p{font-size:12px;color:var(--muted);margin:3px 0 0}
+    .control-cluster{margin-left:auto;border-radius:16px;padding:6px;display:flex;gap:5px}
+    .icon-btn,.mode-btn{border:0;cursor:pointer;font:inherit}
+    .icon-btn{min-width:40px;height:38px;border-radius:11px;background:transparent;color:var(--ink);font-size:17px}
+    .icon-btn:hover,.icon-btn.active{background:#e7f2f0;color:var(--teal)}
+    .legend{position:absolute;left:18px;bottom:18px;z-index:800;background:rgba(255,253,248,.94);border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);font-size:12px;color:var(--muted);display:grid;gap:7px}
+    .legend-row{display:flex;align-items:center;gap:8px}
+    .swatch{width:24px;height:4px;border-radius:9px}
+    .swatch.rail{height:0;border-top:3px dashed var(--purple)}
+    .progress-card{position:absolute;z-index:850;left:50%;bottom:18px;transform:translateX(-50%);width:min(540px,calc(100% - 270px));background:rgba(16,38,58,.93);color:white;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)}
+    .progress-head{display:flex;gap:10px;align-items:center}
+    .traveler-avatar{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:18px;flex:none}
+    .progress-copy{min-width:0;flex:1}
+    .progress-copy strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .progress-copy span{font-size:12px;color:#cbd5df}
+    .progress-track{height:5px;background:rgba(255,255,255,.18);border-radius:9px;margin-top:9px;overflow:hidden}
+    .progress-fill{height:100%;width:0;background:#6dd3c7;border-radius:9px;transition:width .15s linear}
+
+    .panel{height:100%;overflow:auto;background:var(--panel);border-left:1px solid var(--line);position:relative}
+    .panel-head{position:sticky;top:0;z-index:20;background:rgba(255,253,248,.96);backdrop-filter:blur(14px);padding:18px 20px 13px;border-bottom:1px solid var(--line)}
+    .eyebrow{font-size:12px;color:var(--teal);font-weight:750;letter-spacing:.08em}
+    .panel-head h2{font-size:21.5px;line-height:1.28;margin:5px 0 7px}
+    .panel-head p{font-size:13px;line-height:1.55;color:var(--muted);margin:0}
+    .status-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+    .status{font-size:12px;padding:5px 9px;border-radius:999px;background:#edf5f3;color:#226c67;font-weight:600}
+    .status.pending{background:#fff1df;color:#9a551c}
+    .action-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+    .map-action{font:inherit;font-size:12.5px;font-weight:600;padding:7px 11px;border-radius:10px;border:1px solid #c5dedd;background:white;color:#176d69;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+    .map-action:hover{background:#edf5f3}
+
+    .mode-bar{padding:12px 18px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#faf8f2}
+    .mode-btn{border:1px solid #cdd8dc;background:white;border-radius:12px;padding:9px 10px;color:#476074;font-size:12.5px;font-weight:700;transition:.15s ease;text-align:center}
+    .mode-btn:hover{background:#edf5f3;color:#176d69}
+    .mode-btn.active{background:var(--ink);color:white;border-color:var(--ink)}
+
+    .date-nav{display:flex;gap:7px;overflow:auto;padding:11px 14px;background:#faf8f2;border-bottom:1px solid var(--line)}
+    .date-nav a{white-space:nowrap;color:#176d69;background:white;border:1px solid #d8e0e5;padding:7px 11px;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:600}
+    .date-nav a:hover{background:#edf5f3}
+
+    .winter-note{margin:14px 20px 0;padding:12px;border-radius:14px;background:#eef5f5;border:1px solid #c5dedd;font-size:12px;line-height:1.6;color:#245652}
+    .winter-note strong{color:#154f4b}
+    .winter-plan{margin:9px 20px 0;padding:0 12px;border:1px solid #c5dedd;border-radius:14px;background:#f6faf9;color:#245652;font-size:12px;line-height:1.6}
+    .winter-plan summary{cursor:pointer;padding:10px 0;font-weight:750}
+    .winter-plan[open] summary{border-bottom:1px solid #d9e8e6}
+    .winter-plan ul{margin:10px 0;padding-left:18px}
+    .winter-plan li{margin:5px 0}
+    .notice{margin:12px 20px 14px;padding:12px;border-radius:14px;background:#fff5e8;border:1px solid #f2d7b6;font-size:12px;line-height:1.55;color:#7a4b20}
+    .notice strong{color:#8d4e17}
+
+    .days{padding:6px 14px 24px}
+    .day-card{border:1px solid var(--line);border-radius:18px;background:#fff;margin-bottom:12px;overflow:hidden;transition:.2s ease}
+    .day-card:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(16,38,58,.09)}
+    .day-card.active{border-color:var(--teal);box-shadow:0 0 0 2px rgba(22,124,117,.14)}
+    .day-summary{display:grid;grid-template-columns:80px 1fr;gap:10px;align-items:center;padding:12px;cursor:pointer}
+    .day-card.active .day-summary{background:#edf5f0}
+    .day-badge{width:74px;height:62px;border-radius:14px;background:#eaf3f2;display:grid;place-items:center;text-align:center;color:var(--teal);font-weight:800;font-size:14px;line-height:1.15;padding:6px 4px}
+    .day-badge small{font-size:10.5px;color:#60817e;font-weight:600;line-height:1.3}
+    .day-title strong{font-size:15px;display:block;line-height:1.3}
+    .day-title span{font-size:12px;color:var(--muted);display:block;margin-top:4px}
+    .day-detail{display:block;padding:0 12px 14px}
+    .booking-summary{background:#edf5f0;padding:10px 11px;border-radius:10px;font-size:13px;line-height:1.6;margin:10px 0 12px}
+    .event{position:relative;margin-left:10px;padding:0 0 13px 23px;border-left:2px solid #dfe7e8}
+    .event:last-of-type{padding-bottom:2px}
+    .event:before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:white;border:2px solid var(--teal)}
+    .event.transport:before{border-color:var(--blue)}
+    .event.stay:before{border-color:var(--orange)}
+    .event-time{font-size:11.5px;color:var(--teal);font-weight:700}
+    .event-main{font-size:13.5px;font-weight:700;margin:2px 0}
+    .event-note{font-size:12.5px;line-height:1.55;color:var(--muted)}
+    .thumb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .thumb-grid.single{grid-template-columns:1fr}
+    .thumb{height:94px;border-radius:11px;background-size:cover;background-position:center;position:relative;overflow:hidden;border:1px solid #d8e0e5;cursor:pointer}
+    .thumb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,rgba(16,38,58,.68))}
+    .thumb span{position:absolute;left:8px;right:8px;bottom:6px;z-index:2;color:#fff;font-size:11px;font-weight:600;line-height:1.25}
+
+    .checklist{margin:6px 20px 18px;padding:14px;border:1px solid #c5dedd;border-radius:14px;font-size:13px;line-height:1.7;background:#f9fcfb}
+    .checklist h2{font-size:16px;margin:0 0 6px}
+    .checklist ul{margin:6px 0 0;padding-left:20px}
+
+    .leaflet-control-zoom{margin-top:86px!important}
+    .leaflet-control-layers{margin-top:86px!important}
+    .leaflet-div-icon{background:none;border:0}
+    .place-marker{position:relative;width:28px;height:28px;white-space:nowrap}
+    .place-dot{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:10px;background:var(--ink);color:white;display:grid;place-items:center;border:2px solid white;box-shadow:0 4px 12px rgba(16,38,58,.28);z-index:3;font-size:14px}
+    .place-label{position:absolute;left:34px;top:3px;background:rgba(255,253,248,.96);border:1px solid white;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:700;color:var(--ink);box-shadow:0 3px 10px rgba(16,38,58,.14);z-index:2}
+    .place-marker.offset .place-label{left:calc(14px + var(--dx));top:calc(14px + var(--dy));transform:translateY(-50%)}
+    .place-leader{display:none;position:absolute;left:14px;top:14px;width:var(--len);height:2px;background:rgba(16,38,58,.56);transform:rotate(var(--angle));transform-origin:0 50%;z-index:1}
+    .place-marker.offset .place-leader{display:block}
+    .moving-person{font-size:25px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25));transform:translate(-2px,-4px)}
+    .leaflet-tooltip.route-tooltip{background:rgba(16,38,58,.94);color:white;border:2px solid white;border-radius:9px;padding:5px 8px;box-shadow:0 4px 14px rgba(16,38,58,.24);font-size:10.5px;font-weight:750;line-height:1.35;white-space:nowrap}
+    .leaflet-tooltip.route-tooltip b{color:#7de0d4;margin-right:4px}
+    .leaflet-tooltip-top.route-tooltip:before{border-top-color:rgba(16,38,58,.94)}
+
+    .lightbox{position:fixed;inset:0;z-index:2000;background:rgba(16,38,58,.86);display:none;align-items:center;justify-content:center;flex-direction:column;padding:24px}
+    .lightbox.open{display:flex}
+    .lightbox img{max-width:min(92vw,960px);max-height:78vh;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+    .lightbox-cap{color:#f8fafc;margin-top:12px;font-size:13px;font-weight:600}
+
+    @media(max-width:900px){
+      body{overflow:auto}
+      .app{height:auto;min-height:100%;display:flex;flex-direction:column}
+      .panel{order:-1;height:auto;overflow:visible;border-left:0;border-top:1px solid var(--line)}
+      .map-wrap{order:1;height:52vh;min-height:360px}
+      .panel-head{position:relative}
+      .date-nav{position:sticky;top:0;z-index:25}
+      .progress-card{width:calc(100% - 36px);bottom:14px}
+      .legend{display:none}
+      .topbar{right:auto}
+      .control-cluster{position:absolute;top:58px;left:0;margin:0}
+      .leaflet-control-zoom{margin-top:132px!important}
+      .day-card:hover{transform:none}
+      .winter-note,.winter-plan,.checklist,.notice{margin-left:14px;margin-right:14px}
+    }
+    @media print{
+      body,.app,.panel{height:auto;overflow:visible;display:block}
+      .map-wrap,.date-nav,.action-row,.mode-bar{display:none}
+      .panel-head{position:static}
+      .day-card{break-inside:avoid}
+      .day-detail{display:block!important}
+    }
+  </style>
+</head>
+<body>
+<main class="app">
+  <section class="map-wrap" aria-label="行程动态地图">
+    <div id="map" class="map"></div>
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">❄️</div>
+        <div>
+          <h1>2026冬日东北 · 松原1晚+吉林连住</h1>
+          <p id="brandSub">5天4晚从容版：查干湖冬捕 · 吉林雾凇 · 延吉当日往返</p>
+        </div>
+      </div>
+      <div class="control-cluster">
+        <button class="icon-btn" id="overviewBtn" title="查看全程路线" aria-label="查看全程路线" style="font-size:12px;width:52px">全程</button>
+        <button class="icon-btn" id="playBtn" title="播放行程" aria-label="播放行程">▶</button>
+        <button class="icon-btn" id="pauseBtn" title="暂停" aria-label="暂停">Ⅱ</button>
+        <button class="icon-btn" id="resetBtn" title="重新播放" aria-label="重新播放">↺</button>
+        <button class="icon-btn" id="speedBtn" title="切换速度" aria-label="切换速度">1×</button>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-row"><span class="swatch" style="background:var(--teal)"></span>当日市区/景区动线</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--blue)"></span>直通车 / 公路接驳</div>
+      <div class="legend-row"><span class="swatch rail"></span>高铁 / 城际动车</div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-head">
+        <div class="traveler-avatar">🚶</div>
+        <div class="progress-copy">
+          <strong id="progressTitle">点击播放，沿路线预演行程</strong>
+          <span id="progressMeta">首晚住松原，后全程连住吉林不搬家 · 延吉当天往返</span>
+        </div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <header class="panel-head">
+      <div class="eyebrow" id="panelEyebrow">2026冬日 · 5天4晚（松原1晚 + 吉林3晚）</div>
+      <h2>首晚住松原 · 后连住吉林<br/>延吉高铁当日往返</h2>
+      <p>只在松原住 1 晚看清晨查干湖冬捕，之后全程连住吉林市不搬行李；延吉 1.5h 高铁当日轻装往返，最后吉林直达高铁回京。</p>
+      <div class="status-row">
+        <span class="status">仅搬 1 次酒店</span>
+        <span class="status">延吉轻装往返 1.5h</span>
+        <span class="status pending">支持 4晚 / 3晚切换</span>
+      </div>
+      <div class="action-row">
+        <button class="map-action" onclick="document.querySelector('.map-wrap').scrollIntoView()">查看动态地图 ↓</button>
+        <button class="map-action" onclick="window.print()">打印／保存PDF</button>
+        <a class="map-action" href="index.html">← 返回选点总地图</a>
+      </div>
+    </header>
+
+    <div class="mode-bar" role="tablist" aria-label="行程天数版本切换">
+      <button class="mode-btn active" id="mode4n" data-mode="4n">4晚版（5天4晚 · 松原1+吉林3）</button>
+      <button class="mode-btn" id="mode3n" data-mode="3n">3晚版（4天3晚 · 松原1+吉林2）</button>
+    </div>
+
+    <nav class="date-nav" id="dateNav" aria-label="行程天数"></nav>
+
+    <div class="winter-note">
+      <strong>为什么这样住最省心？</strong>
+      ① 查干湖冬捕上午 9–12 点出鱼，首晚住松原可从容赶五色广场免费直通车（1/8–2月末）；② 之后连住<strong>吉林市松花江畔</strong>不搬行李，既能凌晨刷【吉林市行】雾凇晨报冲阿什哈达（或松花湖兜底），又能轻装当日往返延吉，返程直接吉林站 3.5–4.5h 回北京。
+    </div>
+
+    <details class="winter-plan">
+      <summary>3晚版 vs 4晚版怎么选？& 防寒贴士 ▾</summary>
+      <ul>
+        <li><strong>选 4 晚版（5天4晚）：</strong>每天节奏从容，D3 专心追吉林雾凇+吃乌拉火锅，D4 完整一天留给延吉（民俗园+网红墙亮灯+烤肉冷面），D5 清晨还能再补一次江边雾凇再回京。</li>
+        <li><strong>选 3 晚版（4天3晚）：</strong>请假少一天！把雾凇与延吉合并到 D3（清晨 6:30 前去阿什哈达看雾凇，中午吃完火锅乘 13:00 左右高铁赴延吉，下午民俗园+傍晚网红墙+烤肉，20:00 后回吉林），D4 中午从吉林回京。</li>
+        <li><strong>防寒装备：</strong>查干湖冰面 -20℃ 至 -25℃ 风硬，防风羽绒服、加绒裤、防滑雪地靴、护耳帽、面罩、触屏手套必备；手机背面务必贴<strong>暖宝宝</strong>防冻关机。</li>
+      </ul>
+    </details>
+
+    <div class="notice">
+      <strong>使用说明：</strong>点击上方按钮即可在「4晚版」与「3晚版」间切换，右侧日程与左侧地图动线会同步更新。车次耗时按 12306 常规时刻整理，出发前请核对实际班次与余票。
+    </div>
+
+    <div class="days" id="days"></div>
+
+    <div class="checklist">
+      <h2>出发前待办清单</h2>
+      <ul id="checklistItems"></ul>
+    </div>
+
+    <div class="notice">
+      <strong>交通口径：</strong>紫色虚线为京哈—长白—长珲高铁/城际走廊，蓝线为查干湖免费直通车及当地接驳示意。行程文字已全部内置，离线打印 PDF 仍可完整查阅。
+    </div>
+  </aside>
+</main>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightboxImg" src="" alt="参考图放大" />
+  <div class="lightbox-cap" id="lightboxCap"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const P = {
+  beijing: [39.9460, 116.5120],
+  changchun: [43.9080, 125.3240],
+  songyuan: [45.1072, 124.8110],
+  wuse: [45.1210, 124.8120],
+  chagan: [45.2880, 124.2280],
+  jilin: [43.8480, 126.5496],
+  ashihada: [43.7650, 126.6250],
+  yanji: [42.9024, 129.4078],
+  yanda: [42.9051, 129.4857],
+  minsu: [42.8630, 129.4810]
+};
+
+const RAIL_CORRIDORS = {
+  bj_cc: [P.beijing, [40.951,117.963], [41.573,120.451], [41.808,123.431], P.changchun],
+  cc_sy: [P.changchun, [44.45,125.12], P.songyuan],
+  sy_jl: [P.songyuan, [44.45,125.12], P.changchun, [43.86,125.95], P.jilin],
+  jl_yj: [P.jilin, [43.72,127.35], [43.36,128.20], P.yanji],
+  jl_bj: [P.jilin, [43.86,125.95], P.changchun, [41.808,123.431], [40.951,117.963], P.beijing]
+};
+
+const PLANS = {
+  "4n": {
+    eyebrow: "2026冬日 · 5天4晚（松原1晚 + 吉林3晚）",
+    brandSub: "5天4晚从容版：查干湖冬捕 · 吉林雾凇 · 延吉当日往返",
+    overviewTitle: "全程 5天4晚 总览（松原1晚 + 吉林3晚）",
+    checklist: [
+      "核对 1 月 8 日后冬捕节开网日期及江南五色广场免费直通车发车班次。",
+      "预订酒店：D1 松原站亚朵/全季（1晚）；D2–D4 吉林市松花江畔连锁（连住3晚不搬家）。",
+      "购买 12306 车票：D1 北京朝阳→长春→松原；D2 松原→长春→吉林；D4 吉林↔延吉西往返；D5 吉林→北京朝阳。",
+      "关注公众号【吉林市行】，D3/D5 凌晨查看各观赏带雾凇星级晨报。",
+      "备齐防风面罩、雪地靴防滑冰爪、手机暖宝宝；保存本页 PDF 备用。"
+    ],
+    days: [
+      {
+        d: "D1", badgeSub: "北京→松原<br/>5.5h转", nav: "D1 抵松原",
+        title: "北京出发 → 长春换乘 → 松原", subtitle: "第一晚住松原 · 备战清晨冬捕",
+        summary: "上午从北京乘京哈高铁至长春站同站换乘城际动车抵松原，下午休整吃铁锅炖/蒙餐，早睡迎接次日冬捕。",
+        events: [
+          { type: "transport", time: "上午 · 京哈高铁", main: "北京朝阳 → 长春站（约 3h36m）", note: "乘 G101/G103/G105 等京哈干线高铁赴长春站，预留 30–50 分钟站内便捷换乘。" },
+          { type: "transport", time: "下午 · 城际动车", main: "长春站 → 松原站（约 1h07m–1h25m）", note: "C 字头城际班次密集，出站即松原市区（宁江区），打车起步价到酒店。" },
+          { type: "stay", time: "傍晚 · 住松原（第1晚）", main: "松原站锦江大街亚朵 / 全季（松原火车站店）", note: "全屋暖气充足。晚上在欧亚商圈吃铁锅炖鱼或手把羊肉，确认次日五色广场直通车时刻。" }
+        ],
+        segs: [{ pts: RAIL_CORRIDORS.bj_cc, type: "rail" }, { pts: RAIL_CORRIDORS.cc_sy, type: "rail" }],
+        markers: ["beijing", "changchun", "songyuan"],
+        notePos: [42.6, 123.6], noteText: "高铁+城际 · 约5.5h"
+      },
+      {
+        d: "D2", badgeSub: "查干湖→吉林<br/>直通车+2.5h", nav: "D2 冬捕→吉林",
+        title: "查干湖冬捕一日 → 傍晚转赴吉林市", subtitle: "住进吉林连住3晚 · 之后不搬行李",
+        summary: "清晨去五色广场乘免费直通车看查干湖冬捕与全鱼宴，下午回市区取行李乘城际经长春转赴吉林市。",
+        events: [
+          { type: "transport", time: "07:00–08:30 · 景区直通车", main: "江南五色广场 ⇋ 查干湖捺钵广场（免费 · 约 50–60 分钟）", note: "酒店退房寄存行李后打车 10 分钟至五色广场乘直通车（非冬捕季开行窗口可提前约拼包车/打车）。" },
+          {
+            type: "visit", time: "09:00–13:30 · 冬捕核心体验", main: "祭湖·醒网 / 马拉绞盘 / 冰湖腾鱼 + 全鱼宴",
+            note: "看传统马拉绞盘冰下走网与万斤胖头鱼出冰面；中午在湖区或市区吃热腾腾的查干湖胖头鱼全鱼宴。",
+            thumbs: [
+              { src: "./images/songyuan_view.webp", cap: "松原查干湖冬捕“冰湖腾鱼”", label: "查干湖“冰湖腾鱼”" },
+              { src: "./images/songyuan_view2.webp", cap: "松原查干湖马拉绞盘冬捕", label: "传统马拉绞盘拉网" }
+            ]
+          },
+          { type: "transport", time: "15:30–18:30 · 转场吉林市", main: "松原站 → 长春站换乘 → 吉林站（约 2.5h）", note: "少数跨线动车约 2h15m 直达；多数时段长春站同站换乘长珲城际（约 40 分钟）。" },
+          { type: "stay", time: "夜间 · 住吉林（连住3晚起点）", main: "松花江畔连锁带（北京路亚朵 / 汉庭 / 你好 / 世贸万锦）", note: "办理 3 晚连住，步行 2–10 分钟即达松江中路江边，后面不用再收拾行李。" }
+        ],
+        segs: [{ pts: [P.songyuan, P.wuse, P.chagan, P.wuse, P.songyuan], type: "road" }, { pts: RAIL_CORRIDORS.sy_jl, type: "rail" }],
+        markers: ["songyuan", "chagan", "changchun", "jilin"],
+        notePos: [45.22, 124.50], noteText: "直通车50m + 城际2.5h"
+      },
+      {
+        d: "D3", badgeSub: "吉林市<br/>雾凇专日", nav: "D3 吉林雾凇",
+        title: "吉林市雾凇专日（阿什哈达 + 市区人文）", subtitle: "凌晨刷晨报选点 · 续住吉林",
+        summary: "专心留一整天给吉林雾凇，沿江无凇可随时转松花湖高山雾凇兜底，中午乌拉火锅、下午逛室内暖和的陨石馆。",
+        events: [
+          {
+            type: "visit", time: "05:00–10:30 · 追雾凇核心", main: "阿什哈达雾凇观赏带（或松花湖高山雾凇兜底）",
+            note: "凌晨 4–5 点看【吉林市行】雾凇晨报：阿什哈达 3 星以上务必 <strong>6:30 前</strong>打车出发避堵；若沿江无凇则乘缆车上松花湖看高山雾凇（二三星概率 90%+）。",
+            thumbs: [
+              { src: "./images/jilin_view.webp", cap: "吉林松花江雾凇长廊", label: "松花江雾凇长廊" },
+              { src: "./images/jilin_view2.webp", cap: "吉林冬季雾凇银装", label: "冬日雾凇银装" }
+            ]
+          },
+          { type: "visit", time: "11:30–17:00 · 美食与人文", main: "乌拉满族火锅 + 北山公园 / 天主教堂 / 陨石博物馆", note: "铜锅炭火酸菜白肉血肠火锅回暖；下午逛室内暖和的吉林市博物馆看“吉林一号”陨石。" },
+          { type: "stay", time: "夜间 · 续住吉林（第2晚）", main: "吉林松花江畔原酒店连住", note: "晚上早点休息，准备次日轻装高铁当日往返延吉。" }
+        ],
+        segs: [{ pts: [P.jilin, P.ashihada, P.jilin], type: "local" }],
+        markers: ["jilin", "ashihada"],
+        notePos: [43.80, 126.60], noteText: "阿什哈达追凇 · 20–30m"
+      },
+      {
+        d: "D4", badgeSub: "延吉当日往返<br/>高铁1.5h×2", nav: "D4 延吉往返",
+        title: "延吉轻装一日游（高铁当日往返吉林）", subtitle: "民俗园 · 网红墙蓝调 · 烤肉冷面 · 续住吉林",
+        summary: "不带行李轻装乘 1.5h 高铁去延吉逛吃一整天，看完网红墙亮灯与烤肉盛宴后乘晚班高铁回吉林睡觉。",
+        events: [
+          { type: "transport", time: "07:30–09:15 · 去程高铁", main: "吉林站 → 延吉西站（约 1h29m–1h50m）", note: "长珲城际早班班次多；出站打车 15 分钟先逛西市场买手信寄走，或直奔民俗园。" },
+          {
+            type: "visit", time: "10:00–15:30 · 民俗雪景", main: "中国朝鲜族民俗园 & 帽儿山雪景（含午餐）",
+            note: "青瓦白墙雪景极出片，可体验朝鲜族服饰旅拍；午餐吃全州石锅拌饭或顺姬/服务大楼冷面。",
+            thumbs: [
+              { src: "./images/yanji_view2.webp", cap: "延吉中国朝鲜族民俗园冬雪", label: "朝鲜族民俗园冬雪" }
+            ]
+          },
+          {
+            type: "visit", time: "16:00–19:30 · 蓝调亮灯与烤肉", main: "延边大学网红墙亮灯 + 延边炭火烤肉 / 咖啡",
+            note: "冬季 16:00–17:00 天黑亮灯蓝调时刻最佳；拍完打卡延吉 Logo 咖啡，吃一顿地道延边牛肉烤肉。",
+            thumbs: [
+              { src: "./images/yanji_view.webp", cap: "延吉延边大学网红墙冬夜亮灯", label: "延大网红墙蓝调亮灯" }
+            ]
+          },
+          { type: "transport", time: "20:00–22:00 · 返程回吉林", main: "延吉西站 → 吉林站（约 1.5h） · 续住吉林（第3晚）", note: "乘晚间城际回吉林站，打车 10 分钟回到原酒店休息。" }
+        ],
+        segs: [{ pts: RAIL_CORRIDORS.jl_yj, type: "rail" }, { pts: [P.yanji, P.yanda, P.minsu, P.yanda, P.yanji], type: "local" }],
+        markers: ["jilin", "yanji", "yanda", "minsu"],
+        notePos: [43.35, 128.05], noteText: "长珲高铁1.5h · 当日往返"
+      },
+      {
+        d: "D5", badgeSub: "吉林→北京<br/>高铁3.5–4.5h", nav: "D5 返程北京",
+        title: "吉林市雾凇捡漏/休整 → 返程北京", subtitle: "江畔公园最后一眼雾凇 · 直达回京",
+        summary: "睡到自然醒或去距吉林站仅 1.8km 的江畔公园捡漏雾凇，中午/下午乘京哈高铁直达北京朝阳。",
+        events: [
+          { type: "visit", time: "08:00–11:00 · 市区捡漏", main: "松江中路 / 江畔公园散步（或酒店躺平补觉）", note: "江畔公园距吉林站仅 1.8km，如果清晨恰逢强降温出凇，出门即可顺路打卡。" },
+          { type: "transport", time: "下午 · 直达返京", main: "吉林站 → 北京朝阳站（最快 3h20m，多数 3.5–4.5h）", note: "乘京哈高铁一站或少停直达返回北京，结束零回头路东北冬游。" }
+        ],
+        segs: [{ pts: RAIL_CORRIDORS.jl_bj, type: "rail" }],
+        markers: ["jilin", "changchun", "beijing"],
+        notePos: [42.0, 122.0], noteText: "吉林直达北京 · 3.5–4.5h"
+      }
+    ]
+  },
+
+  "3n": {
+    eyebrow: "2026冬日 · 4天3晚（松原1晚 + 吉林2晚）",
+    brandSub: "4天3晚紧凑版：查干湖冬捕 · 吉林雾凇 · 延吉半日往返",
+    overviewTitle: "全程 4天3晚 总览（松原1晚 + 吉林2晚）",
+    checklist: [
+      "核对 1 月 8 日后冬捕节开网日期及江南五色广场免费直通车发车班次。",
+      "预订酒店：D1 松原站亚朵/全季（1晚）；D2–D3 吉林市松花江畔连锁（连住2晚不搬家）。",
+      "购买 12306 车票：D1 北京朝阳→长春→松原；D2 松原→长春→吉林；D3 午后吉林→延吉西、晚间延吉西→吉林；D4 吉林→北京朝阳。",
+      "关注【吉林市行】晨报；D3 需提前查好行李寄存与中午去延吉的衔接车次。",
+      "备齐防风面罩、防滑雪地靴、手机暖宝宝；保存本页 PDF 备用。"
+    ],
+    days: [
+      {
+        d: "D1", badgeSub: "北京→松原<br/>5.5h转", nav: "D1 抵松原",
+        title: "北京出发 → 长春换乘 → 松原", subtitle: "第一晚住松原 · 备战清晨冬捕",
+        summary: "上午京哈高铁赴长春同站换乘城际抵松原，晚上吃铁锅炖或蒙餐，早睡备战次日清晨查干湖冬捕。",
+        events: [
+          { type: "transport", time: "上午–下午 · 高铁+城际", main: "北京朝阳 → 长春站（3h36m）→ 松原站（1h10m）", note: "长春站站内换乘预留 30–50 分钟，下午抵达松原市区。" },
+          { type: "stay", time: "傍晚 · 住松原（第1晚）", main: "松原站锦江大街亚朵 / 全季（松原火车站店）", note: "确认次日五色广场直通车首班时间，备好防风面罩与暖宝宝。" }
+        ],
+        segs: [{ pts: RAIL_CORRIDORS.bj_cc, type: "rail" }, { pts: RAIL_CORRIDORS.cc_sy, type: "rail" }],
+        markers: ["beijing", "changchun", "songyuan"],
+        notePos: [42.6, 123.6], noteText: "高铁+城际 · 约5.5h"
+      },
+      {
+        d: "D2", badgeSub: "查干湖→吉林<br/>直通车+2.5h", nav: "D2 冬捕→吉林",
+        title: "查干湖冬捕一日 → 傍晚转赴吉林市", subtitle: "住进吉林连住2晚 · 之后不搬行李",
+        summary: "清晨五色广场乘免费直通车看冬捕、吃全鱼宴，下午回市区取行李乘城际经长春转赴吉林市。",
+        events: [
+          { type: "transport", time: "07:00–08:30 · 景区直通车", main: "江南五色广场 ⇋ 查干湖捺钵广场（免费 · 约 50–60 分钟）", note: "退房寄存行李后打车 10 分钟至五色广场乘免费直通车。" },
+          {
+            type: "visit", time: "09:00–13:30 · 冬捕核心体验", main: "祭湖·醒网 / 马拉绞盘 / 冰湖腾鱼 + 全鱼宴",
+            note: "看冰湖腾鱼奇观，中午吃查干湖胖头鱼全鱼宴。",
+            thumbs: [
+              { src: "./images/songyuan_view.webp", cap: "松原查干湖冬捕“冰湖腾鱼”", label: "查干湖“冰湖腾鱼”" },
+              { src: "./images/songyuan_view2.webp", cap: "松原查干湖马拉绞盘冬捕", label: "传统马拉绞盘拉网" }
+            ]
+          },
+          { type: "transport", time: "15:30–18:30 · 转场吉林市", main: "松原站 → 长春站换乘 → 吉林站（约 2.5h）", note: "经长春同站换乘长珲城际赴吉林市。" },
+          { type: "stay", time: "夜间 · 住吉林（连住2晚起点）", main: "松花江畔连锁带（北京路亚朵 / 汉庭 / 你好 / 世贸万锦）", note: "办理 2 晚连住，次日清晨轻装追雾凇+往返延吉。" }
+        ],
+        segs: [{ pts: [P.songyuan, P.wuse, P.chagan, P.wuse, P.songyuan], type: "road" }, { pts: RAIL_CORRIDORS.sy_jl, type: "rail" }],
+        markers: ["songyuan", "chagan", "changchun", "jilin"],
+        notePos: [45.22, 124.50], noteText: "直通车50m + 城际2.5h"
+      },
+      {
+        d: "D3", badgeSub: "上午雾凇<br/>午后延吉往返", nav: "D3 雾凇+延吉",
+        title: "清晨吉林追雾凇 → 午后延吉当日往返", subtitle: "紧凑高效高光日 · 续住吉林",
+        summary: "清晨 6:30 前冲阿什哈达看雾凇，中午吃乌拉火锅后乘高铁赴延吉，下午民俗园+傍晚网红墙亮灯+烤肉，晚班高铁回吉林。",
+        events: [
+          {
+            type: "visit", time: "06:00–10:30 · 清晨追雾凇", main: "阿什哈达雾凇观赏带（或江畔公园/松花湖兜底）",
+            note: "看凌晨【吉林市行】晨报，3 星以上 6:30 前打车冲阿什哈达；11:30 市区快速吃一顿乌拉满族火锅。",
+            thumbs: [
+              { src: "./images/jilin_view.webp", cap: "吉林松花江雾凇长廊", label: "松花江雾凇长廊" }
+            ]
+          },
+          { type: "transport", time: "13:00–14:40 · 午后赴延吉", main: "吉林站 → 延吉西站（约 1h35m）", note: "不带行李轻装上阵，下车打车直奔民俗园或西市场。" },
+          {
+            type: "visit", time: "15:00–20:00 · 延吉精华", main: "朝鲜族民俗园 + 延大网红墙蓝调亮灯 + 烤肉/冷面",
+            note: "15:00 逛青瓦白墙民俗园，16:30–17:00 到延大网红墙拍蓝调亮灯，晚餐吃延边烤肉+顺姬冷面。",
+            thumbs: [
+              { src: "./images/yanji_view.webp", cap: "延吉延边大学网红墙冬夜亮灯", label: "延大网红墙亮灯" },
+              { src: "./images/yanji_view2.webp", cap: "延吉中国朝鲜族民俗园冬雪", label: "朝鲜族民俗园冬雪" }
+            ]
+          },
+          { type: "transport", time: "20:30–22:10 · 返程回吉林", main: "延吉西站 → 吉林站（约 1.5h） · 续住吉林（第2晚）", note: "返回松花江畔原酒店休息，体感虽紧凑但省去搬行李。" }
+        ],
+        segs: [
+          { pts: [P.jilin, P.ashihada, P.jilin], type: "local" },
+          { pts: RAIL_CORRIDORS.jl_yj, type: "rail" },
+          { pts: [P.yanji, P.yanda, P.minsu, P.yanda, P.yanji], type: "local" }
+        ],
+        markers: ["jilin", "ashihada", "yanji", "yanda", "minsu"],
+        notePos: [43.35, 128.05], noteText: "上午追凇 + 午后延吉1.5h往返"
+      },
+      {
+        d: "D4", badgeSub: "吉林→北京<br/>高铁3.5–4.5h", nav: "D4 返程北京",
+        title: "吉林市区收尾 → 返程北京", subtitle: "松江中路/陨石馆 · 直达回京",
+        summary: "上午睡到自然醒，在江边散步或逛吉林市陨石博物馆，中午/下午乘京哈高铁直达回北京。",
+        events: [
+          { type: "visit", time: "09:00–12:00 · 轻松收尾", main: "江畔公园 / 北山公园 / 吉林市陨石博物馆", note: "室内外结合轻松逛一圈，吃顿地道东北菜或锅包肉。" },
+          { type: "transport", time: "下午 · 直达返京", main: "吉林站 → 北京朝阳站（最快 3h20m，多数 3.5–4.5h）", note: "直达高铁返回北京，4 天 3 晚高密度打卡结束。" }
+        ],
+        segs: [{ pts: RAIL_CORRIDORS.jl_bj, type: "rail" }],
+        markers: ["jilin", "changchun", "beijing"],
+        notePos: [42.0, 122.0], noteText: "吉林直达北京 · 3.5–4.5h"
+      }
+    ]
+  }
+};
+
+const gaode = L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {
+  subdomains: ["1", "2", "3", "4"], maxZoom: 18, attribution: "© 高德地图 AutoNavi"
+});
+const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 18, attribution: "Tiles © Esri World Topo"
+});
+const map = L.map("map", { zoomControl: true, attributionControl: true, layers: [gaode] }).setView([42.9, 123.5], 6);
+L.control.layers({ "高德中文地图": gaode, "Esri 地形图": topo }, null, { position: "topleft" }).addTo(map);
+let tileFallbackUsed = false;
+gaode.on("tileerror", () => {
+  if (tileFallbackUsed) return;
+  tileFallbackUsed = true;
+  map.removeLayer(gaode);
+  topo.addTo(map);
+  updateProgress("底图已自动切换", "高德瓦片不可用，现使用 Esri 地形图", 0);
+});
+
+const markerLayer = L.layerGroup().addTo(map);
+const routeLayer = L.layerGroup().addTo(map);
+const highlightLayer = L.layerGroup().addTo(map);
+
+const LABEL_DEFS = {
+  beijing: ["北京朝阳", P.beijing, "🚄"],
+  changchun: ["长春(换乘)", P.changchun, "🔄", { dx: -95, dy: 24 }],
+  songyuan: ["松原(住1晚)", P.songyuan, "🏨", { dx: 24, dy: 20 }],
+  chagan: ["查干湖冬捕", P.chagan, "🐟", { dx: -102, dy: -20 }],
+  jilin: ["吉林市(连住)", P.jilin, "❄️", { dx: 24, dy: -20 }],
+  ashihada: ["阿什哈达雾凇", P.ashihada, "🌲", { dx: 22, dy: 24 }],
+  yanji: ["延吉西站", P.yanji, "🚄", { dx: -88, dy: 18 }],
+  yanda: ["延大网红墙", P.yanda, "🏮", { dx: 22, dy: -16 }],
+  minsu: ["朝鲜族民俗园", P.minsu, "🏛", { dx: 22, dy: 22 }]
+};
+
+function markerHtml(name, icon, offset) {
+  const dx = offset?.dx || 0, dy = offset?.dy || 0;
+  const len = Math.hypot(dx, dy), angle = Math.atan2(dy, dx) * 180 / Math.PI;
+  const style = offset ? ` style="--dx:${dx}px;--dy:${dy}px;--len:${len}px;--angle:${angle}deg"` : "";
+  return `<div class="place-marker${offset ? " offset" : ""}"${style}><span class="place-leader"></span><span class="place-dot">${icon}</span><span class="place-label">${name}</span></div>`;
+}
+
+const markerMap = {};
+Object.entries(LABEL_DEFS).forEach(([k, [name, p, icon, offset]]) => {
+  markerMap[k] = {
+    p,
+    marker: L.marker(p, {
+      icon: L.divIcon({ className: "", iconSize: [28, 28], iconAnchor: [14, 14], html: markerHtml(name, icon, offset) })
+    })
+  };
+});
+
+let currentMode = "4n", selected = 0, animation = null, speed = 1, person = null, mapView = "overview";
+
+function activePlan() {
+  return PLANS[currentMode];
+}
+
+function showMarkers(keys) {
+  markerLayer.clearLayers();
+  const pts = [];
+  keys.forEach(k => {
+    const item = markerMap[k];
+    if (item) { item.marker.addTo(markerLayer); pts.push(item.p); }
+  });
+  return pts;
+}
+
+function showAllMarkers() {
+  return showMarkers(["beijing", "changchun", "songyuan", "chagan", "jilin", "yanda", "minsu"]);
+}
+
+function drawSegs(segs, dayColor, targetLayer) {
+  segs.forEach(s => {
+    const color = s.type === "rail" ? "#76549a" : (s.type === "road" ? "#3976a8" : dayColor);
+    const dash = s.type === "rail" ? "9 7" : null;
+    L.polyline(s.pts, { color: "#fffdf8", weight: 9, opacity: 0.85, lineCap: "round" }).addTo(routeLayer);
+    L.polyline(s.pts, { color, weight: 5, opacity: 0.9, dashArray: dash, lineCap: "round" }).addTo(targetLayer);
+  });
+}
+
+function showOverview() {
+  mapView = "overview";
+  routeLayer.clearLayers();
+  highlightLayer.clearLayers();
+  const colors = ["#167c75", "#3976a8", "#0e7490", "#d97732", "#76549a"];
+  const all = [];
+  const plan = activePlan();
+  plan.days.forEach((day, i) => {
+    drawSegs(day.segs, colors[i % colors.length], routeLayer);
+    day.segs.forEach(s => all.push(...s.pts));
+    if (day.notePos) {
+      L.tooltip({ permanent: true, direction: "top", className: "route-tooltip", opacity: 1, offset: [0, -6] })
+        .setLatLng(day.notePos).setContent(`<b>${day.d}</b>${day.noteText}`).addTo(highlightLayer);
+    }
+  });
+  all.push(...showAllMarkers());
+  map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [70, 95], paddingBottomRight: [80, 145], maxZoom: 7 });
+  document.getElementById("overviewBtn").classList.add("active");
+  updateProgress(plan.overviewTitle, "首晚住松原，后全程连住吉林不搬家 · 点右侧卡片聚焦或播放预演", 0);
+}
+
+function highlightSelected() {
+  mapView = "day";
+  document.getElementById("overviewBtn").classList.remove("active");
+  routeLayer.clearLayers();
+  highlightLayer.clearLayers();
+  const day = activePlan().days[selected];
+  if (!day) return;
+  drawSegs(day.segs, "#167c75", highlightLayer);
+  if (day.notePos) {
+    L.tooltip({ permanent: true, direction: "top", className: "route-tooltip", opacity: 1, offset: [0, -6] })
+      .setLatLng(day.notePos).setContent(`<b>${day.d}</b>${day.noteText}`).addTo(highlightLayer);
+  }
+  const mPts = showMarkers(day.markers);
+  const all = [...day.segs.flatMap(s => s.pts), ...mPts];
+  if (all.length > 1) map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [75, 100], paddingBottomRight: [85, 150], maxZoom: 12 });
+  else if (all.length === 1) map.setView(all[0], 12);
+}
+
+function renderPlan() {
+  const plan = activePlan();
+  document.getElementById("panelEyebrow").textContent = plan.eyebrow;
+  document.getElementById("brandSub").textContent = plan.brandSub;
+
+  document.getElementById("dateNav").innerHTML = plan.days.map((day, i) =>
+    `<a href="#day-${i}" data-day="${i}">${day.nav}</a>`
+  ).join("");
+
+  document.getElementById("days").innerHTML = plan.days.map((day, i) => {
+    const eventsHtml = day.events.map(ev => {
+      const thumbsHtml = ev.thumbs ? `
+        <div class="thumb-grid ${ev.thumbs.length === 1 ? "single" : ""}">
+          ${ev.thumbs.map(th => `<div class="thumb" style="background-image:url('${th.src}')" onclick="openLightbox('${th.src}','${th.cap}')"><span>${th.label}</span></div>`).join("")}
+        </div>
+      ` : "";
+      return `
+        <div class="event ${ev.type}">
+          <div class="event-time">${ev.time}</div>
+          <div class="event-main">${ev.main}</div>
+          <div class="event-note">${ev.note}</div>
+          ${thumbsHtml}
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <article id="day-${i}" class="day-card ${i === selected ? "active" : ""}" data-i="${i}">
+        <div class="day-summary">
+          <div class="day-badge">${day.d}<small>${day.badgeSub}</small></div>
+          <div class="day-title"><strong>${day.title}</strong><span>${day.subtitle}</span></div>
+        </div>
+        <div class="day-detail">
+          <p class="booking-summary">${day.summary}</p>
+          ${eventsHtml}
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  document.getElementById("checklistItems").innerHTML = plan.checklist.map(x => `<li>${x}</li>`).join("");
+
+  document.querySelectorAll("#dateNav a").forEach(a => {
+    a.addEventListener("click", () => {
+      selected = Number(a.dataset.day);
+      syncActiveCard();
+      highlightSelected();
+      const day = activePlan().days[selected];
+      updateProgress(`${day.d} · ${day.title}`, "单日聚焦 · 点击“全程”返回总览", 0);
+    });
+  });
+
+  document.querySelectorAll(".day-card").forEach((c, i) => {
+    c.querySelector(".day-summary").onclick = () => {
+      selected = i;
+      syncActiveCard();
+      highlightSelected();
+      const day = activePlan().days[selected];
+      updateProgress(`${day.d} · ${day.title}`, "单日聚焦 · 点击“全程”返回总览", 0);
+    };
+  });
+}
+
+function syncActiveCard() {
+  document.querySelectorAll(".day-card").forEach((c, i) => c.classList.toggle("active", i === selected));
+}
+
+function updateProgress(title, meta, pct = 0) {
+  document.getElementById("progressTitle").textContent = title;
+  document.getElementById("progressMeta").textContent = meta;
+  document.getElementById("progressFill").style.width = pct + "%";
+}
+
+function flattenFrom(start) {
+  const arr = [];
+  const days = activePlan().days;
+  for (let d = start; d < days.length; d++) {
+    for (const s of days[d].segs) {
+      for (const p of s.pts) arr.push({ p, d, type: s.type });
+    }
+  }
+  return arr;
+}
+
+function play() {
+  stop();
+  const keepOverview = mapView === "overview";
+  const start = keepOverview ? 0 : selected;
+  const points = flattenFrom(start);
+  if (!points.length) return;
+  let idx = 0;
+  person = L.marker(points[0].p, {
+    icon: L.divIcon({ className: "", iconSize: [28, 28], iconAnchor: [14, 14], html: '<div class="moving-person">🚶</div>' }),
+    zIndexOffset: 1000
+  }).addTo(map);
+  const total = points.length;
+  const days = activePlan().days;
+  animation = setInterval(() => {
+    if (idx >= total) {
+      stop(false);
+      updateProgress(`${currentMode === "4n" ? "5天4晚" : "4天3晚"}预演完成`, "松原1晚 + 吉林连住不搬家 · 可点右上角打印保存 PDF", 100);
+      return;
+    }
+    const q = points[idx];
+    person.setLatLng(q.p);
+    if (q.d !== selected) {
+      selected = q.d;
+      syncActiveCard();
+      if (!keepOverview) highlightSelected();
+    }
+    const modeTxt = q.type === "rail" ? "正在乘高铁/城际前进" : (q.type === "road" ? "正在乘查干湖直通车前进" : "正在市内/景区游览");
+    updateProgress(`${days[q.d].d} · ${days[q.d].title}`, modeTxt, Math.round(idx / total * 100));
+    idx += Math.max(1, Math.round(speed));
+  }, 85);
+}
+
+function stop(remove = true) {
+  if (animation) clearInterval(animation);
+  animation = null;
+  if (remove && person) { map.removeLayer(person); person = null; }
+}
+
+function reset() {
+  stop();
+  selected = 0;
+  syncActiveCard();
+  showOverview();
+}
+
+function switchMode(mode) {
+  if (currentMode === mode) return;
+  stop();
+  currentMode = mode;
+  selected = 0;
+  document.getElementById("mode4n").classList.toggle("active", mode === "4n");
+  document.getElementById("mode3n").classList.toggle("active", mode === "3n");
+  renderPlan();
+  showOverview();
+}
+
+window.openLightbox = function(src, cap) {
+  document.getElementById("lightboxImg").src = src;
+  document.getElementById("lightboxCap").textContent = cap;
+  document.getElementById("lightbox").classList.add("open");
+};
+
+document.getElementById("mode4n").onclick = () => switchMode("4n");
+document.getElementById("mode3n").onclick = () => switchMode("3n");
+document.getElementById("overviewBtn").onclick = () => { stop(); showOverview(); };
+document.getElementById("playBtn").onclick = play;
+document.getElementById("pauseBtn").onclick = () => stop(false);
+document.getElementById("resetBtn").onclick = reset;
+document.getElementById("speedBtn").onclick = e => {
+  speed = speed === 1 ? 2 : (speed === 2 ? 4 : 1);
+  e.currentTarget.textContent = speed + "×";
+};
+
+renderPlan();
+showOverview();
+</script>
+</body>
+</html>
